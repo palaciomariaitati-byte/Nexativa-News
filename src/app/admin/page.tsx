@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getStaffRole } from "./actions";
-import SovereignAdminOverview from "@/components/Admin/SovereignAdminOverview";
+import UnifiedAdminCopilotDashboard from "@/components/Admin/UnifiedAdminCopilotDashboard";
 
 export const revalidate = 0; // Disable static caching
 
@@ -10,5 +10,5 @@ export default async function AdminOverviewPage() {
     redirect("/admin/login");
   }
 
-  return <SovereignAdminOverview role={role} />;
+  return <UnifiedAdminCopilotDashboard role={role} />;
 }

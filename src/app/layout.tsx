@@ -18,6 +18,7 @@ import GlobalRealtimeListener from "@/components/GlobalRealtimeListener";
 import Providers from "@/components/Providers";
 import CartButton from "@/components/CartButton";
 import NoraAgent from "@/components/NoraAgent";
+import PersistentMediaBar from "@/components/PersistentMediaBar";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -110,6 +111,7 @@ export default function RootLayout({
             <MobileBottomNav />
             <CartButton />
           </ModernLayoutWrapper>
+          <PersistentMediaBar />
           <NoraAgent />
         </Providers>
       </body>

@@ -1,5 +1,5 @@
 /* src/app/page.tsx */
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 import React from "react";
 import {
@@ -10,9 +10,12 @@ import {
   getVerifiedProperties,
   getStores,
 } from "@/lib/supabase/serverQueries";
-import SovereignHomeDesign from "@/components/Home/SovereignHomeDesign";
+import { getPortalPostales } from "@/lib/postales";
+import AutonomousHomePortal from "@/components/Home/AutonomousHomePortal";
 
 export default async function HomePage() {
+  const postales = getPortalPostales();
+
   // Fetch real data in parallel on the server
   const [initialArticles, products, sponsors, newsFlashes, properties, stores] = await Promise.all([
     getPublishedArticles("nacional"),
@@ -24,7 +27,8 @@ export default async function HomePage() {
   ]);
 
   return (
-    <SovereignHomeDesign
+    <AutonomousHomePortal
+      postales={postales}
       initialArticles={initialArticles}
       sponsors={sponsors}
       newsFlashes={newsFlashes}
