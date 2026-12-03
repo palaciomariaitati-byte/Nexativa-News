@@ -16,6 +16,7 @@ import {
 import { getMarketStoreBySlug } from "@/lib/market/db";
 import {
   buildStoreUrl,
+  getStoreOriginInfo,
   normalizeWhatsAppDigits,
 } from "@/lib/market/types";
 import StoreQrCard from "@/components/Market/StoreQrCard";
@@ -93,6 +94,7 @@ export default async function TiendaSlugPage({ params }: StorePageProps) {
     : null;
 
   const listings = store.listings || [];
+  const originInfo = getStoreOriginInfo(store.source_origin);
   const initials = store.name
     .split(/\s+/)
     .slice(0, 2)
@@ -149,13 +151,31 @@ export default async function TiendaSlugPage({ params }: StorePageProps) {
 
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                      {store.category}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 flex items-center gap-1">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold flex items-center gap-1 ${
+                        originInfo.isPortal
+                          ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                          : "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                      }`}
+                    >
                       <CheckCircle2 className="w-3 h-3" />
-                      Comercio Habilitado
+                      {originInfo.label}
                     </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                      {store.is_polirubro ? "Polirubro" : store.category}
+                    </span>
+                    {store.is_polirubro &&
+                      store.categories
+                        .filter((c) => c.toLowerCase() !== "polirubro")
+                        .slice(0, 4)
+                        .map((subCat) => (
+                          <span
+                            key={subCat}
+                            className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-semibold text-slate-300"
+                          >
+                            {subCat}
+                          </span>
+                        ))}
                   </div>
 
                   <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-white tracking-tight leading-tight">
@@ -165,7 +185,7 @@ export default async function TiendaSlugPage({ params }: StorePageProps) {
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-300">
                     <span className="inline-flex items-center gap-1.5">
                       <MapPin className="w-4 h-4 text-[#e5b242]" />
-                      {store.address ? `${store.address} • ${store.city}` : store.city}
+                      {[store.address, store.neighborhood, store.city].filter(Boolean).join(" • ")}
                     </span>
                     {store.owner_name && store.owner_name !== store.name && (
                       <span className="inline-flex items-center gap-1.5 text-slate-400">

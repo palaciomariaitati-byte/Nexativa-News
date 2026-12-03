@@ -19,6 +19,7 @@ import {
   MarketListing,
   MarketStore,
   formatCurrencyPrice,
+  getStoreOriginInfo,
   normalizeWhatsAppDigits,
 } from "@/lib/market/types";
 
@@ -33,6 +34,7 @@ export default function MarketDirectoryClient({
 }: MarketDirectoryClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todas");
+  const [originFilter, setOriginFilter] = useState<"all" | "portal_nexativa" | "nora_market_wa">("all");
 
   const storeBySlug = useMemo(() => {
     const map = new Map<string, MarketStore>();
@@ -44,6 +46,9 @@ export default function MarketDirectoryClient({
     const set = new Set<string>();
     stores.forEach((s) => {
       if (s.category?.trim()) set.add(s.category.trim());
+      (s.categories || []).forEach((c) => {
+        if (c?.trim()) set.add(c.trim());
+      });
     });
     featuredListings.forEach((l) => {
       if (l.category?.trim()) set.add(l.category.trim());
@@ -54,50 +59,79 @@ export default function MarketDirectoryClient({
   const filteredStores = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return stores.filter((s) => {
+      const originMatch = originFilter === "all" || s.source_origin === originFilter;
       const catMatch =
         selectedCategory === "Todas" ||
-        s.category.toLowerCase() === selectedCategory.toLowerCase();
+        s.category.toLowerCase() === selectedCategory.toLowerCase() ||
+        (s.categories || []).some((c) => c.toLowerCase() === selectedCategory.toLowerCase());
       const queryMatch =
         !q ||
         s.name.toLowerCase().includes(q) ||
         (s.description || "").toLowerCase().includes(q) ||
         s.city.toLowerCase().includes(q) ||
-        s.category.toLowerCase().includes(q);
-      return catMatch && queryMatch;
+        (s.neighborhood || "").toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q) ||
+        (s.categories || []).some((c) => c.toLowerCase().includes(q));
+      return originMatch && catMatch && queryMatch;
     });
-  }, [stores, searchQuery, selectedCategory]);
+  }, [stores, searchQuery, selectedCategory, originFilter]);
 
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return featuredListings.filter((item) => {
+      const parent = storeBySlug.get(item.store_slug);
+      const originMatch =
+        originFilter === "all" || (parent && parent.source_origin === originFilter);
       const catMatch =
         selectedCategory === "Todas" ||
         item.category.toLowerCase() === selectedCategory.toLowerCase();
-      const storeName = storeBySlug.get(item.store_slug)?.name || "";
+      const storeName = parent?.name || "";
       const queryMatch =
         !q ||
         item.title.toLowerCase().includes(q) ||
         (item.description || "").toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
         storeName.toLowerCase().includes(q);
-      return catMatch && queryMatch;
+      return originMatch && catMatch && queryMatch;
     });
-  }, [featuredListings, searchQuery, selectedCategory, storeBySlug]);
+  }, [featuredListings, searchQuery, selectedCategory, originFilter, storeBySlug]);
 
   return (
     <div className="space-y-12">
-      {/* Buscador y Filtros */}
+      {/* Buscador, Origen y Filtros */}
       <div className="rounded-2xl border border-white/10 bg-[#0f141b] p-4 sm:p-5 space-y-4 shadow-xl">
-        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar tiendas, productos o rubros de Ituzaingó..."
+              placeholder="Buscar tiendas, barrios, productos o rubros de Ituzaingó..."
               className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#080c12] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e5b242]"
             />
+          </div>
+
+          {/* Filtro por origen unificado */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {[
+              { id: "all", label: "Todas" },
+              { id: "nora_market_wa", label: "Nora Market WA" },
+              { id: "portal_nexativa", label: "Verificada en Portal" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setOriginFilter(tab.id as any)}
+                className={`px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition cursor-pointer border ${
+                  originFilter === tab.id
+                    ? "bg-[#e5b242] text-slate-950 border-[#e5b242]"
+                    : "bg-[#080c12] text-slate-300 border-white/10 hover:border-white/25"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
           <div className="flex items-center gap-3 text-xs text-slate-400 shrink-0 px-2">
@@ -133,19 +167,19 @@ export default function MarketDirectoryClient({
         )}
       </div>
 
-      {/* Sección 1: Tiendas Activas */}
+      {/* Sección 1: Tiendas Activas Unificadas */}
       <section className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-white/10 pb-4">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-widest text-[#e5b242]">
-              Vidrieras Oficiales Verificadas
+              Vidrieras Oficiales Unificadas
             </span>
             <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white mt-0.5">
               Tiendas Activas de Ituzaingó
             </h2>
           </div>
           <span className="text-xs text-slate-400">
-            Cada tienda incluye catálogo completo, WhatsApp directo y QR propio
+            Tiendas del Portal Nexativa + Nora Market WA en un solo catálogo con QR
           </span>
         </div>
 
@@ -157,6 +191,7 @@ export default function MarketDirectoryClient({
                 store.listings?.find((l) => l.image_url)?.image_url ||
                 null;
               const waDigits = normalizeWhatsAppDigits(store.whatsapp || store.phone);
+              const originInfo = getStoreOriginInfo(store.source_origin);
               const initials = store.name
                 .split(/\s+/)
                 .slice(0, 2)
@@ -186,9 +221,15 @@ export default function MarketDirectoryClient({
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0f141b] via-transparent to-transparent" />
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex items-center gap-1">
+                    <span
+                      className={`absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md border text-[10px] font-bold flex items-center gap-1 ${
+                        originInfo.isPortal
+                          ? "border-amber-500/40 text-amber-300"
+                          : "border-emerald-500/40 text-emerald-300"
+                      }`}
+                    >
                       <CheckCircle2 className="w-3 h-3" />
-                      Verificada
+                      {originInfo.label}
                     </span>
                     <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-[10px] font-bold text-amber-300 flex items-center gap-1">
                       <QrCode className="w-3 h-3" />
@@ -212,9 +253,16 @@ export default function MarketDirectoryClient({
                       )}
 
                       <div className="min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 block truncate">
-                          {store.category}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 truncate">
+                            {store.is_polirubro ? "Polirubro" : store.category}
+                          </span>
+                          {store.is_polirubro && store.categories.length > 1 && (
+                            <span className="text-[10px] text-slate-400 truncate">
+                              ({store.categories.slice(0, 2).join(" • ")})
+                            </span>
+                          )}
+                        </div>
                         <Link href={`/tienda/${store.slug}`}>
                           <h3 className="font-serif font-bold text-lg text-white group-hover:text-[#e5b242] transition-colors truncate">
                             {store.name}
@@ -231,7 +279,7 @@ export default function MarketDirectoryClient({
                     <div className="flex items-center justify-between text-[11px] text-slate-400 mb-4 pt-3 border-t border-white/5">
                       <span className="inline-flex items-center gap-1 truncate">
                         <MapPin className="w-3.5 h-3.5 text-[#e5b242] shrink-0" />
-                        {store.city}
+                        {store.neighborhood ? `${store.neighborhood}, ${store.city}` : store.city}
                       </span>
                       <span className="font-mono font-bold text-slate-200 shrink-0">
                         {store.listings?.length || store.approved_count} ítems
@@ -277,7 +325,7 @@ export default function MarketDirectoryClient({
             </h3>
             <p className="text-sm text-slate-400 max-w-lg mx-auto">
               Los vendedores de Ituzaingó que alcanzan 10 publicaciones aprobadas en
-              Nora Market (o reciben activación del Copiloto) desbloquean
+              Nora Market (o reciben activación guiada por Nora) desbloquean
               automáticamente su vidriera pública con código QR en Nexativa News.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -393,7 +441,7 @@ export default function MarketDirectoryClient({
         </section>
       )}
 
-      {/* Banner institucional de beneficios */}
+      {/* Banner institucional */}
       <section className="rounded-3xl border border-amber-500/20 bg-gradient-to-r from-[#0f141b] via-[#131b28] to-[#0f141b] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#e5b242]">
@@ -404,12 +452,12 @@ export default function MarketDirectoryClient({
             Tu comercio de Ituzaingó con vidriera propia y código QR
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Al alcanzar 10 publicaciones aprobadas en Nora Market, el sistema crea
-            automáticamente tu tienda oficial en{" "}
+            Sin requisitos fiscales ni CUIT obligatorio: un mismo WhatsApp puede tener
+            una o más vidrieras oficiales en{" "}
             <span className="font-mono text-amber-300">
               nexativanews.com.ar/tienda/tu-comercio
             </span>{" "}
-            con QR descargable y contacto directo por WhatsApp.
+            con QR descargable en PNG y contacto directo.
           </p>
         </div>
 
