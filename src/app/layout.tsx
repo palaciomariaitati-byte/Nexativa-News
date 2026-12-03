@@ -17,7 +17,7 @@ import MobileBottomNav from "@/components/Navbar/MobileBottomNav";
 import GlobalRealtimeListener from "@/components/GlobalRealtimeListener";
 import Providers from "@/components/Providers";
 import CartButton from "@/components/CartButton";
-import NoraAgent from "@/components/Nora/NoraAgent";
+import NoraAgent from "@/components/NoraAgent";
 
 const outfit = Outfit({
   variable: "--font-outfit",

@@ -72,27 +72,27 @@ export async function POST(req: NextRequest) {
       body.seller && typeof body.seller === "object"
         ? body.seller
         : {
-            id: body.sellerId ?? body.seller_id ?? body.id,
-            sellerId: body.sellerId ?? body.seller_id,
-            name: body.sellerName ?? body.seller_name ?? body.name,
-            businessName:
-              body.businessName ?? body.business_name ?? body.storeName ?? body.store_name,
-            ownerName: body.ownerName ?? body.owner_name,
-            slug: body.slug ?? body.storeSlug ?? body.store_slug,
-            description: body.description,
-            category: body.category ?? body.rubro,
-            city: body.city ?? body.location,
-            neighborhood: body.neighborhood ?? body.barrio,
-            address: body.address,
-            whatsapp: body.whatsapp ?? body.phone,
-            phone: body.phone,
-            phoneNormalized: body.phoneNormalized ?? body.phone_normalized,
-            email: body.email,
-            instagram: body.instagram,
-            logoUrl: body.logoUrl ?? body.logo_url,
-            bannerUrl: body.bannerUrl ?? body.banner_url,
-            taxId: body.taxId ?? body.tax_id ?? body.cuit ?? body.cuil,
-          };
+          id: body.sellerId ?? body.seller_id ?? body.id,
+          sellerId: body.sellerId ?? body.seller_id,
+          name: body.sellerName ?? body.seller_name ?? body.name,
+          businessName:
+            body.businessName ?? body.business_name ?? body.storeName ?? body.store_name,
+          ownerName: body.ownerName ?? body.owner_name,
+          slug: body.slug ?? body.storeSlug ?? body.store_slug,
+          description: body.description,
+          category: body.category ?? body.rubro,
+          city: body.city ?? body.location,
+          neighborhood: body.neighborhood ?? body.barrio,
+          address: body.address,
+          whatsapp: body.whatsapp ?? body.phone,
+          phone: body.phone,
+          phoneNormalized: body.phoneNormalized ?? body.phone_normalized,
+          email: body.email,
+          instagram: body.instagram,
+          logoUrl: body.logoUrl ?? body.logo_url,
+          bannerUrl: body.bannerUrl ?? body.banner_url,
+          taxId: body.taxId ?? body.tax_id ?? body.cuit ?? body.cuil,
+        };
 
     const rawPhone =
       seller.phoneNormalized ||
@@ -111,8 +111,8 @@ export async function POST(req: NextRequest) {
       rawMode === "merge"
         ? "merge"
         : rawMode === "create_secondary"
-        ? "create_secondary"
-        : undefined;
+          ? "create_secondary"
+          : undefined;
 
     const targetSlug = String(
       body.targetSlug || body.target_slug || body.storeSlug || body.store_slug || ""
@@ -134,12 +134,12 @@ export async function POST(req: NextRequest) {
     const rawListings: SyncListingInput[] = Array.isArray(body.listings)
       ? body.listings
       : Array.isArray(body.publications)
-      ? body.publications
-      : Array.isArray(body.products)
-      ? body.products
-      : Array.isArray(body.items)
-      ? body.items
-      : [];
+        ? body.publications
+        : Array.isArray(body.products)
+          ? body.products
+          : Array.isArray(body.items)
+            ? body.items
+            : [];
 
     const approvedListings = rawListings.filter((item) => {
       if (!item || typeof item !== "object") return false;
@@ -159,17 +159,17 @@ export async function POST(req: NextRequest) {
       typeof explicitCount === "number" && Number.isFinite(explicitCount)
         ? explicitCount
         : typeof explicitCount === "string" && !Number.isNaN(Number(explicitCount))
-        ? Number(explicitCount)
-        : approvedListings.length;
+          ? Number(explicitCount)
+          : approvedListings.length;
 
     const manualActivation = Boolean(
       body.manualActivation ??
-        body.manual_activation ??
-        body.forceActivate ??
-        body.force_activate ??
-        body.activatedByCopilot ??
-        body.activated_by_copilot ??
-        body.copilotOverride
+      body.manual_activation ??
+      body.forceActivate ??
+      body.force_activate ??
+      body.activatedByCopilot ??
+      body.activated_by_copilot ??
+      body.copilotOverride
     );
 
     const sellerDisplayName =
@@ -216,8 +216,8 @@ export async function POST(req: NextRequest) {
       resolvedMode === "create_secondary"
         ? "guided_secondary"
         : manualActivation
-        ? "copilot_manual"
-        : "auto_10_listings";
+          ? "copilot_manual"
+          : "auto_10_listings";
 
     const result = await upsertMarketStoreSync({
       seller: {

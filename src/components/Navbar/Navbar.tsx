@@ -22,7 +22,7 @@ export default function Navbar() {
     };
   }, []);
 
-  if (pathname?.startsWith("/noraitu") || pathname?.startsWith("/clasico") || pathname?.startsWith("/admin")) {
+  if (pathname?.startsWith("/clasico") || pathname?.startsWith("/admin")) {
     return null;
   }
 
