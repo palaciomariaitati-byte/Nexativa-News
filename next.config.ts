@@ -39,7 +39,16 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-
+      {
+        source: '/noraitu',
+        destination: '/market',
+        permanent: true,
+      },
+      {
+        source: '/noraitu/:path*',
+        destination: '/market',
+        permanent: true,
+      },
       {
         source: '/setting/admin',
         destination: '/admin/settings',

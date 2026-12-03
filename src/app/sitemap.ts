@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getMarketDirectoryData } from "@/lib/market/db";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://www.nexativanews.com.ar";
@@ -8,8 +9,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Rutas estáticas base
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: "always", priority: 1.0 },
+    { url: `${baseUrl}/market`, lastModified: new Date(), changeFrequency: "hourly", priority: 0.9 },
     { url: `${baseUrl}/cultura`, lastModified: new Date(), changeFrequency: "daily", priority: 0.8 },
   ];
+
+  // Obtener tiendas de Nora Market
+  let marketStoreRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const { stores: marketStores } = await getMarketDirectoryData();
+    marketStoreRoutes = marketStores.map((ms) => ({
+      url: `${baseUrl}/tienda/${ms.slug}`,
+      lastModified: new Date(ms.updated_at || new Date()),
+      changeFrequency: "daily",
+      priority: 0.8,
+    }));
+  } catch { }
 
   // Obtener productos
   const { data: products } = await supabase.from("products").select("id, updated_at");
@@ -40,7 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Obtener noticias locales (sin external_url o con string vacío)
   const { data: news } = await supabase.from("articles").select("id, updated_at, external_url").eq("status", "published");
-  
+
   const localNews = (news || []).filter(n => !n.external_url || n.external_url.trim() === "");
 
   const newsRoutes: MetadataRoute.Sitemap = localNews.map((n) => ({
@@ -50,5 +64,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...productRoutes, ...storeRoutes, ...culturalRoutes, ...newsRoutes];
+  return [...staticRoutes, ...marketStoreRoutes, ...productRoutes, ...storeRoutes, ...culturalRoutes, ...newsRoutes];
 }

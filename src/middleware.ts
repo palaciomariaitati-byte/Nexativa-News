@@ -21,10 +21,10 @@ export function middleware(request: NextRequest) {
   const isNoraItuDomain = host.toLowerCase().includes('noraitu');
 
   if (isNoraItuDomain) {
-    // Si entra a la raíz '/', servir internamente '/noraitu' de forma 100% transparente
-    if (pathname === '/') {
-      url.pathname = '/noraitu';
-      return NextResponse.rewrite(url);
+    // Redirección permanente hacia la vidriera Nora Market en Nexativa News
+    if (pathname === '/' || pathname.startsWith('/noraitu')) {
+      url.pathname = '/market';
+      return NextResponse.redirect(url, 308);
     }
   }
 

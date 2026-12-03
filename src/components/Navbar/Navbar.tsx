@@ -65,6 +65,10 @@ export default function Navbar() {
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
               Clasificados
             </Link>
+            <Link href="/market" className="text-[11px] 2xl:text-xs font-bold text-amber-300 hover:text-amber-200 transition-colors uppercase tracking-wider flex items-center gap-1 bg-amber-500/15 px-2.5 py-1 rounded-full border border-amber-500/40">
+              <StoreIcon className="w-3.5 h-3.5 text-amber-400" />
+              Market
+            </Link>
             <a
               href="https://nexora-store-app.vercel.app/"
               target="_blank"
@@ -167,6 +171,14 @@ export default function Navbar() {
                 className="p-3.5 bg-amber-950/50 border border-amber-500/40 rounded-xl text-amber-300 font-bold flex items-center gap-2 text-xs"
               >
                 <Tag className="w-4 h-4 text-amber-400" /> 🚗 Clasificados (Autos/Usados)
+              </Link>
+
+              <Link
+                href="/market"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-3.5 bg-amber-500/15 border border-amber-500/40 rounded-xl text-amber-300 font-bold flex items-center gap-2 text-xs"
+              >
+                <StoreIcon className="w-4 h-4 text-amber-400" /> Nora Market Tiendas
               </Link>
 
               <a
