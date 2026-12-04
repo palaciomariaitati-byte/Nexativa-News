@@ -242,11 +242,19 @@ export default function PortalQrInstallCard() {
             </div>
 
             {showInstallTip && !installed && (
-              <p className="text-[11px] text-amber-200/95 bg-black/40 border border-amber-400/30 rounded-xl px-3 py-2 leading-relaxed">
-                {isIosSafari
-                  ? "En iPhone/iPad: tocá Compartir ⬆️ en Safari y luego elegí \"Agregar a pantalla de inicio\"."
-                  : "Tocá el menú de tu navegador (⋮) y elegí \"Instalar aplicación\" o \"Agregar a pantalla principal\"."}
-              </p>
+              <div className="text-[11px] text-slate-100 bg-black/55 border border-amber-400/35 rounded-xl p-3 space-y-1.5 text-left">
+                <p className="font-bold text-[#e5b242] uppercase tracking-wider text-[10px]">
+                  Instalación rápida en 2 pasos:
+                </p>
+                <p>
+                  • <strong>Android (Chrome):</strong> menú <strong>⋮</strong> →{" "}
+                  <strong>&ldquo;Instalar aplicación&rdquo;</strong>.
+                </p>
+                <p>
+                  • <strong>iPhone (Safari):</strong> botón <strong>Compartir ⬆️</strong> →{" "}
+                  <strong>&ldquo;Agregar a pantalla de inicio&rdquo;</strong>.
+                </p>
+              </div>
             )}
           </div>
         </div>

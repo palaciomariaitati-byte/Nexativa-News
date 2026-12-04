@@ -378,19 +378,13 @@ export default function VideoSection() {
         <div className={`transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] bg-black border border-white/10 rounded-xl overflow-hidden ${floatingClasses}`}>
 
           {!isFloating && (
-            <div className="flex bg-black/50 border-b border-white/10">
-              <button
-                onClick={() => setMode("tv")}
-                className={`flex-1 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer ${mode === "tv" ? "text-[var(--color-brand-accent)] border-b-2 border-[var(--color-brand-accent)] bg-white/5" : "text-white/50 hover:text-white/80"}`}
-              >
-                📺 Video TV / Streaming
-              </button>
-              <button
-                onClick={() => setMode("radio")}
-                className={`flex-1 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer ${mode === "radio" ? "text-[var(--color-brand-accent)] border-b-2 border-[var(--color-brand-accent)] bg-white/5" : "text-white/50 hover:text-white/80"}`}
-              >
-                📻 Radio FM
-              </button>
+            <div className="flex items-center justify-between bg-black/60 border-b border-white/10 px-4 py-2.5">
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-brand-accent)] flex items-center gap-2">
+                📺 Video TV / Streaming En Vivo
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                YouTube • Twitch • Productora 4
+              </span>
             </div>
           )}
 
@@ -459,6 +453,11 @@ export default function VideoSection() {
                   muted={false}
                   controls={true}
                   playsInline={true}
+                  onPlay={() => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(new CustomEvent("nexativa-media-play", { detail: { source: "tv" } }));
+                    }
+                  }}
                   onEnded={handleVideoEnded}
                   config={PLAYER_CONFIG}
                 />

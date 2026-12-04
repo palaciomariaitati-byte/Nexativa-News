@@ -23,6 +23,7 @@ export default function PersistentMediaBar() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const isExcluded =
+    pathname === "/" ||
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/dashboard") ||
     pathname?.startsWith("/embed");
@@ -53,7 +54,7 @@ export default function PersistentMediaBar() {
           .limit(1)
           .maybeSingle();
         if (mounted && vid?.title) setLiveVideoTitle(vid.title);
-      } catch {}
+      } catch { }
     }
 
     loadMediaSettings();
@@ -84,7 +85,20 @@ export default function PersistentMediaBar() {
       setIsBuffering(false);
     };
 
+    const handleExternalMediaPlay = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.source === "tv" && audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute("src");
+        audioRef.current.load();
+        setIsPlaying(false);
+        setIsBuffering(false);
+      }
+    };
+    window.addEventListener("nexativa-media-play", handleExternalMediaPlay);
+
     return () => {
+      window.removeEventListener("nexativa-media-play", handleExternalMediaPlay);
       audio.pause();
       audio.removeAttribute("src");
       if (document.body.contains(audio)) {
@@ -122,6 +136,7 @@ export default function PersistentMediaBar() {
       setIsPlaying(false);
       setIsBuffering(false);
     } else {
+      window.dispatchEvent(new CustomEvent("nexativa-media-play", { detail: { source: "radio" } }));
       setIsBuffering(true);
       audio.src = resolveStreamUrl(radioUrl);
       audio.volume = 1.0;
@@ -151,7 +166,7 @@ export default function PersistentMediaBar() {
 
   return (
     <div
-      className="fixed bottom-20 sm:bottom-6 left-3 sm:left-6 z-40 max-w-[260px] sm:max-w-[310px] rounded-2xl border border-white/15 shadow-2xl px-3 py-2 flex items-center gap-2.5"
+      className="fixed bottom-20 sm:bottom-6 left-3 sm:left-6 z-40 max-w-[calc(100vw-96px)] sm:max-w-[310px] rounded-2xl border border-white/15 shadow-2xl px-3 py-2 flex items-center gap-2.5"
       style={{
         backgroundColor: "rgba(11, 20, 22, 0.72)",
         backdropFilter: "blur(14px)",
@@ -161,11 +176,10 @@ export default function PersistentMediaBar() {
         type="button"
         onClick={togglePlay}
         aria-label={isPlaying ? "Pausar Radio FM" : "Reproducir Radio FM en vivo"}
-        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition cursor-pointer ${
-          isPlaying
-            ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30"
-            : "bg-[#e5b242] hover:bg-amber-400 text-slate-950"
-        }`}
+        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition cursor-pointer ${isPlaying
+          ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30"
+          : "bg-[#e5b242] hover:bg-amber-400 text-slate-950"
+          }`}
       >
         {isBuffering ? (
           <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
