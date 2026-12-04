@@ -72,6 +72,8 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
   const [radioStreamUrl, setRadioStreamUrl] = useState("https://ohradio.cc/cp/widgets/player/dj/?p=9402");
   const [radioStationName, setRadioStationName] = useState("Cadena 4 • FM En Vivo");
   const [savingRadio, setSavingRadio] = useState(false);
+  const [syncingCadena4, setSyncingCadena4] = useState(false);
+  const [cadena4SyncMsg, setCadena4SyncMsg] = useState<string | null>(null);
 
   // Panel 5: Worker WA y Grupos
   const workerUrl = (process.env.NEXT_PUBLIC_NORA_WORKER_URL || "").replace(/\/+$/, "");
@@ -83,6 +85,28 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
     alquileres: { jid: "", inviteUrl: "", label: "Alquileres Verificados Ituzaingó" },
   });
   const [savingGroups, setSavingGroups] = useState(false);
+
+  const handleSyncCadena4 = async () => {
+    setSyncingCadena4(true);
+    setCadena4SyncMsg(null);
+    try {
+      const res = await fetch("/api/news/sync-cadena4", { method: "POST" });
+      const data = await res.json();
+      if (data?.ok) {
+        const msg = `✅ ${data.message}`;
+        setCadena4SyncMsg(msg);
+        setCopilotReply(msg);
+      } else {
+        const msg = `⚠️ ${data?.message || "No se pudo sincronizar Cadena 4 en este momento."}`;
+        setCadena4SyncMsg(msg);
+        setCopilotReply(msg);
+      }
+    } catch {
+      setCadena4SyncMsg("⚠️ Error de conexión al intentar sincronizar www.cadena4.com.ar.");
+    } finally {
+      setSyncingCadena4(false);
+    }
+  };
 
   const loadStores = async () => {
     setLoadingStores(true);
@@ -630,6 +654,34 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
             <p className="text-xs text-slate-400">
               Publicá enlaces de YouTube, Twitch o streams en vivo al instante y accedé a redacción, flashes y sponsors.
             </p>
+          </div>
+
+          {/* Sincronización de Noticias de Cadena 4 */}
+          <div className="rounded-2xl border border-red-500/35 bg-black/35 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-black uppercase tracking-wider">
+                  CADENA 4
+                </span>
+                <h3 className="font-bold text-sm text-white">
+                  Sincronizar Noticias desde www.cadena4.com.ar
+                </h3>
+              </div>
+              <p className="text-xs text-slate-400">
+                Importa automáticamente las últimas notas locales de Cadena 4 evitando duplicados.
+              </p>
+              {cadena4SyncMsg && (
+                <p className="text-xs font-semibold text-amber-300 pt-1">{cadena4SyncMsg}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleSyncCadena4}
+              disabled={syncingCadena4}
+              className="shrink-0 min-h-[44px] px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider transition cursor-pointer shadow"
+            >
+              {syncingCadena4 ? "Sincronizando..." : "Sincronizar Cadena 4 ahora"}
+            </button>
           </div>
 
           {/* Configuración Rápida de Señal Radio FM Cadena 4 */}

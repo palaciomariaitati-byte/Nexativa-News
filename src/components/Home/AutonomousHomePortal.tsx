@@ -30,6 +30,7 @@ import type {
 import SovereignHomeDesign from "@/components/Home/SovereignHomeDesign";
 import VideoSection from "@/components/VideoSection";
 import PortalQrInstallCard from "@/components/Home/PortalQrInstallCard";
+import SafeNewsImage from "@/components/SafeNewsImage";
 import NexoraInstitutionalFooter from "@/components/Footer/NexoraInstitutionalFooter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -519,6 +520,81 @@ export default function AutonomousHomePortal({
               </div>
             </Link>
           </div>
+
+          {/* Noticias Recientes: Cadena 4 & Ituzaingó */}
+          {initialArticles && initialArticles.length > 0 && (
+            <div className="pt-2 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase tracking-widest text-amber-300 flex items-center gap-2">
+                  <Newspaper className="w-3.5 h-3.5" />
+                  <span>Últimas Noticias • Cadena 4 &amp; Ituzaingó</span>
+                </span>
+                <Link
+                  href="/noticias"
+                  className="text-[11px] font-bold text-white/80 hover:text-[#e5b242] transition"
+                >
+                  Ver todas →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {[...initialArticles]
+                  .sort((a, b) => {
+                    const aC4 = a.external_url?.toLowerCase().includes("cadena4.com.ar") ? 1 : 0;
+                    const bC4 = b.external_url?.toLowerCase().includes("cadena4.com.ar") ? 1 : 0;
+                    return bC4 - aC4;
+                  })
+                  .slice(0, 3)
+                  .map((art) => {
+                    const isCadena4 = art.external_url?.toLowerCase().includes("cadena4.com.ar");
+                    const href = art.external_url || `/noticias/${art.id}`;
+                    const isExternal = Boolean(art.external_url);
+                    const CardInner = (
+                      <div className="h-full rounded-2xl border border-white/15 bg-[#0b1416]/65 hover:border-amber-400/50 overflow-hidden flex flex-col transition group">
+                        <div className="relative h-28 w-full overflow-hidden">
+                          <SafeNewsImage
+                            src={art.image_url}
+                            alt={art.title}
+                            category={isCadena4 ? "CADENA 4" : art.category || "NOTICIAS"}
+                            compact={true}
+                            className="w-full h-full"
+                            imgClassName="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                          />
+                          {isCadena4 && (
+                            <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-wider shadow">
+                              CADENA 4
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-3 flex-1 flex flex-col justify-between gap-1.5">
+                          <h3 className="text-xs font-bold text-white group-hover:text-[#e5b242] line-clamp-2 leading-snug">
+                            {art.title}
+                          </h3>
+                          <span className="text-[10px] text-slate-300/80">
+                            {isCadena4 ? "Fuente: Cadena 4" : (art.category || "Ituzaingó").toUpperCase()}
+                          </span>
+                        </div>
+                      </div>
+                    );
+
+                    return isExternal ? (
+                      <a
+                        key={art.id}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block h-full"
+                      >
+                        {CardInner}
+                      </a>
+                    ) : (
+                      <Link key={art.id} href={href} className="block h-full">
+                        {CardInner}
+                      </Link>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
 
           {/* Acceso rápido a Publicidad y Auspiciantes + Clasificados */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/15 text-xs">

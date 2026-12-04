@@ -1138,12 +1138,19 @@ export default function SovereignHomeDesign({
                           imgClassName="w-full h-full object-cover group-hover:scale-110 transition duration-500"
                         />
                       </Link>
-                      <Link
-                        href={`/noticias?categoria=${encodeURIComponent(sec.category)}`}
-                        className="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 hover:bg-amber-500 hover:text-black text-amber-400 uppercase tracking-wider backdrop-blur-sm transition z-10"
-                      >
-                        {sec.category}
-                      </Link>
+                      <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5">
+                        {sec.href && initialArticles.some((a) => String(a.id) === sec.id && a.external_url?.toLowerCase().includes('cadena4.com.ar')) && (
+                          <span className="text-[9px] font-black px-2 py-0.5 rounded bg-red-600 text-white uppercase tracking-wider shadow">
+                            CADENA 4
+                          </span>
+                        )}
+                        <Link
+                          href={`/noticias?categoria=${encodeURIComponent(sec.category)}`}
+                          className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 hover:bg-amber-500 hover:text-black text-amber-400 uppercase tracking-wider backdrop-blur-sm transition"
+                        >
+                          {sec.category}
+                        </Link>
+                      </div>
                     </div>
                     <h3 className="font-serif font-bold text-sm leading-snug mb-2 line-clamp-2">
                       <Link href={sec.href} className="hover:text-[#e5b242] transition-colors">

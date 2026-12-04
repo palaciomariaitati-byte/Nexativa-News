@@ -8,6 +8,7 @@ export const maxDuration = 60; // 60 segundos tiempo máximo de ejecución
 // Feeds RSS directos de medios oficiales (Infobae, Clarín, La Nación, TyC Sports, El Litoral)
 // Estos medios entregan imágenes reales HD en sus tags media:content / enclosure
 const DIRECT_MEDIA_FEEDS = [
+  'https://www.cadena4.com.ar/feed/',
   'https://www.infobae.com/arc/outboundfeeds/rss/?outputType=xml',
   'https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml',
   'https://www.clarin.com/rss/lo-ultimo/',

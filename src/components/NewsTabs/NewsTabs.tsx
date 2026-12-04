@@ -194,6 +194,11 @@ export default function NewsTabs({
                       imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="flex-1">
+                      {article.external_url?.toLowerCase().includes("cadena4.com.ar") && (
+                        <span className="inline-block mb-1 px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-wider">
+                          CADENA 4
+                        </span>
+                      )}
                       <h4 className="font-bold text-sm sm:text-base text-gray-100 group-hover:text-[var(--color-brand-accent)] transition-colors leading-snug">
                         {article.title}
                       </h4>
