@@ -68,6 +68,20 @@ export default function AutonomousHomePortal({
   const [viewMode, setViewMode] = useState<"autonomous" | "classic">("autonomous");
   const [sceneIndex, setSceneIndex] = useState(0);
   const [radioWidgetUrl, setRadioWidgetUrl] = useState<string>(DEFAULT_CADENA4_RADIO_URL);
+  const [radioPausedByTv, setRadioPausedByTv] = useState(false);
+
+  useEffect(() => {
+    const handleMediaConflict = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.source === "tv") {
+        setRadioPausedByTv(true);
+      } else if (detail?.source === "radio") {
+        setRadioPausedByTv(false);
+      }
+    };
+    window.addEventListener("nexativa-media-play", handleMediaConflict);
+    return () => window.removeEventListener("nexativa-media-play", handleMediaConflict);
+  }, []);
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -683,12 +697,28 @@ export default function AutonomousHomePortal({
                 Audio continuo al navegar
               </span>
             </div>
-            <iframe
-              src={radioWidgetUrl}
-              title="Radio FM Cadena 4 En Vivo"
-              className="w-full h-[110px] rounded-xl border border-white/10 bg-black/40"
-              allow="autoplay"
-            />
+            {radioPausedByTv ? (
+              <div className="w-full h-[110px] rounded-xl border border-amber-400/20 bg-black/50 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 text-xs text-slate-300">
+                <span>Radio pausada suavemente mientras escuchás TV En Vivo.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRadioPausedByTv(false);
+                    window.dispatchEvent(new CustomEvent("nexativa-media-play", { detail: { source: "radio" } }));
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#e5b242] text-black font-bold text-xs hover:brightness-110 transition cursor-pointer shrink-0"
+                >
+                  Reanudar Radio FM
+                </button>
+              </div>
+            ) : (
+              <iframe
+                src={radioWidgetUrl}
+                title="Radio FM Cadena 4 En Vivo"
+                className="w-full h-[110px] rounded-xl border border-white/10 bg-black/40"
+                allow="autoplay"
+              />
+            )}
           </div>
 
           <VideoSection />

@@ -65,6 +65,38 @@ const PLAYER_CONFIG = {
   }
 } as any;
 
+const MEGA_983_YT_EMBED =
+  "https://www.youtube.com/embed/live_stream?channel=UCtloZ7xFNO9O114pkoV9a5g&autoplay=1&playsinline=1&rel=0&enablejsapi=1";
+
+type PlaylistNewsItem = {
+  id: string;
+  title: string;
+  category: "Local" | "Provincial";
+  fileName: string;
+  url: string;
+  uploadedAt: string;
+  expiresAt: string;
+  remainingMs: number;
+};
+
+type TvSequenceSlot = {
+  slotKey: string;
+  type: "spot" | "news" | "youtube";
+  title: string;
+  category: "Spot Oficial" | "Local" | "Provincial" | "Mega 98.3 • YT";
+  url: string;
+  expiresAt?: string;
+};
+
+function formatRemainingCountdown(expiresAt?: string, nowMs = Date.now()): string {
+  if (!expiresAt) return "";
+  const diff = Math.max(0, Date.parse(expiresAt) - nowMs);
+  if (!Number.isFinite(diff) || diff <= 0) return "Expirado";
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  return `${hours}h ${String(mins).padStart(2, "0")}m`;
+}
+
 export default function VideoSection() {
   const [activeVideo, setActiveVideo] = useState<VideoQueueItem | null>(null);
   const [showVideo, setShowVideo] = useState(true);
@@ -77,6 +109,17 @@ export default function VideoSection() {
   const [isRadioPlaying, setIsRadioPlaying] = useState(false);
   const [isRadioBuffering, setIsRadioBuffering] = useState(false);
 
+  // NEXATIVA NEWS TV 24/7 (Spot Oficial + Playlist Dinámica 24h Nora Periodista)
+  const [tvSpotUrl, setTvSpotUrl] = useState<string>(
+    "/media/spot-oficial/Spot-20s-NexativaNews-NoraIA.webm"
+  );
+  const [tvNewsItems, setTvNewsItems] = useState<PlaylistNewsItem[]>([]);
+  const [tvSlotIndex, setTvSlotIndex] = useState(0);
+  const [tvMuted, setTvMuted] = useState(true);
+  const [isTvFullscreen, setIsTvFullscreen] = useState(false);
+  const [preferExternalLive, setPreferExternalLive] = useState(false);
+  const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
+
   // ESTADOS DEL MOTOR DE INTERCALADO DE PAUTA PUBLICITARIA
   const [isAdPlaying, setIsAdPlaying] = useState(false);
   const [currentAdSpot, setCurrentAdSpot] = useState<any | null>(null);
@@ -86,6 +129,8 @@ export default function VideoSection() {
   const placeholderRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const adVideoRef = useRef<HTMLVideoElement | null>(null);
+  const tvVideoRef = useRef<HTMLVideoElement | null>(null);
+  const tvPlayerBoxRef = useRef<HTMLDivElement | null>(null);
   const supabase = getSupabaseBrowserClient();
 
   useEffect(() => {
@@ -111,7 +156,24 @@ export default function VideoSection() {
       setIsRadioBuffering(false);
     };
 
+    const handleExternalMediaPlay = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.source === "radio") {
+        // Si la radio comienza a sonar, silenciamos el TV para no pisar el audio
+        setTvMuted(true);
+        if (tvVideoRef.current) tvVideoRef.current.muted = true;
+      } else if (detail?.source === "tv" && audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute("src");
+        audioRef.current.load();
+        setIsRadioPlaying(false);
+        setIsRadioBuffering(false);
+      }
+    };
+    window.addEventListener("nexativa-media-play", handleExternalMediaPlay);
+
     return () => {
+      window.removeEventListener("nexativa-media-play", handleExternalMediaPlay);
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.removeAttribute('src');
@@ -122,6 +184,191 @@ export default function VideoSection() {
       }
     };
   }, []);
+
+  const fetchTvPlaylist = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/tv-playlist", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.spot?.exists && (data?.spot?.publicUrl || data?.spot?.url)) {
+        setTvSpotUrl(data.spot.publicUrl || data.spot.url);
+      }
+      if (Array.isArray(data?.items)) {
+        setTvNewsItems(data.items);
+      }
+    } catch {
+      // Mantiene el Spot Oficial 24/7 local si hay microcorte de red
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchTvPlaylist();
+    const pollId = setInterval(() => {
+      void fetchTvPlaylist();
+    }, 60 * 1000);
+    const clockId = setInterval(() => {
+      setNowTickMs(Date.now());
+    }, 30 * 1000);
+    return () => {
+      clearInterval(pollId);
+      clearInterval(clockId);
+    };
+  }, [fetchTvPlaylist]);
+
+  const activeNewsItems = React.useMemo(
+    () => tvNewsItems.filter((item) => Date.parse(item.expiresAt) > nowTickMs),
+    [tvNewsItems, nowTickMs]
+  );
+
+  const tvPlaylistSequence = React.useMemo<TvSequenceSlot[]>(() => {
+    const seq: TvSequenceSlot[] = [];
+
+    if (activeNewsItems.length === 0) {
+      if (tvSpotUrl) {
+        seq.push({
+          slotKey: "spot-loop",
+          type: "spot",
+          title: "Ituzaingó 24/7 • Nora Periodista",
+          category: "Spot Oficial",
+          url: tvSpotUrl,
+        });
+      }
+    } else {
+      activeNewsItems.forEach((item, idx) => {
+        if (tvSpotUrl) {
+          seq.push({
+            slotKey: `spot-before-${item.id}-${idx}`,
+            type: "spot",
+            title: "Ituzaingó 24/7 • Nexativa News",
+            category: "Spot Oficial",
+            url: tvSpotUrl,
+          });
+        }
+        seq.push({
+          slotKey: `news-${item.id}`,
+          type: "news",
+          title: item.title,
+          category: item.category,
+          url: item.url,
+          expiresAt: item.expiresAt,
+        });
+      });
+    }
+
+    seq.push({
+      slotKey: "mega-983-yt",
+      type: "youtube",
+      title: "Mega 98.3 FM • Puro Rock Nacional En Vivo",
+      category: "Mega 98.3 • YT",
+      url: MEGA_983_YT_EMBED,
+    });
+
+    return seq;
+  }, [activeNewsItems, tvSpotUrl]);
+
+  const currentTvSlot =
+    tvPlaylistSequence.length > 0
+      ? tvPlaylistSequence[tvSlotIndex % tvPlaylistSequence.length]
+      : null;
+
+  const handleSelectTvSource = (target: "spot" | "youtube" | "nora24h") => {
+    setMode("tv");
+    setPreferExternalLive(false);
+    if (target === "youtube") {
+      const idx = tvPlaylistSequence.findIndex((s) => s.type === "youtube");
+      if (idx >= 0) setTvSlotIndex(idx);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("nexativa-media-play", { detail: { source: "tv" } }));
+      }
+      return;
+    }
+    if (target === "nora24h") {
+      void fetchTvPlaylist();
+      const newsIdx = tvPlaylistSequence.findIndex((s) => s.type === "news");
+      setTvSlotIndex(newsIdx >= 0 ? newsIdx : 0);
+      return;
+    }
+    const spotIdx = tvPlaylistSequence.findIndex((s) => s.type === "spot");
+    setTvSlotIndex(spotIdx >= 0 ? spotIdx : 0);
+  };
+
+  const handleNextTvSlot = () => {
+    if (tvPlaylistSequence.length === 0) return;
+    setMode("tv");
+    setPreferExternalLive(false);
+    setTvSlotIndex((prev) => (prev + 1) % tvPlaylistSequence.length);
+  };
+
+  useEffect(() => {
+    if (tvVideoRef.current) {
+      tvVideoRef.current.muted = tvMuted;
+      if (tvVideoRef.current.paused) {
+        void tvVideoRef.current.play().catch(() => {});
+      }
+    }
+  }, [currentTvSlot?.slotKey, tvMuted]);
+
+  const handleToggleTvAudio = () => {
+    const nextMuted = !tvMuted;
+    setTvMuted(nextMuted);
+    if (tvVideoRef.current) {
+      tvVideoRef.current.muted = nextMuted;
+      if (!nextMuted) {
+        tvVideoRef.current.volume = 1;
+        void tvVideoRef.current.play().catch(() => {});
+      }
+    }
+    if (!nextMuted && typeof window !== "undefined") {
+      // Pausa suavemente la Radio FM para que no se pisen los audios
+      window.dispatchEvent(new CustomEvent("nexativa-media-play", { detail: { source: "tv" } }));
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsTvFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const handleToggleTvFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        return;
+      }
+      const target = tvPlayerBoxRef.current || tvVideoRef.current;
+      if (target?.requestFullscreen) {
+        await target.requestFullscreen();
+      }
+    } catch {
+      // Fallback silencioso si el navegador bloquea fullscreen sin gesto
+    }
+  };
+
+  const handleTvSlotEnded = () => {
+    if (tvPlaylistSequence.length <= 1) {
+      if (tvVideoRef.current) {
+        tvVideoRef.current.currentTime = 0;
+        void tvVideoRef.current.play().catch(() => {});
+      }
+      return;
+    }
+    setTvSlotIndex((prev) => (prev + 1) % tvPlaylistSequence.length);
+    void fetchTvPlaylist();
+  };
+
+  const handleTvVideoError = () => {
+    if (
+      currentTvSlot?.type === "spot" &&
+      tvSpotUrl !== "/media/Spot-20s-NexativaNews-NoraIA.webm"
+    ) {
+      setTvSpotUrl("/media/Spot-20s-NexativaNews-NoraIA.webm");
+      return;
+    }
+    handleTvSlotEnded();
+  };
 
   const toggleRadioPlay = () => {
     if (audioRef.current) {
@@ -351,16 +598,18 @@ export default function VideoSection() {
     };
   }, [supabase, lastTriggerToken]);
 
-  if (loading) {
+  if (loading && !currentTvSlot) {
     return <div className="p-4 bg-gray-900 text-white text-center rounded-xl border border-white/10 w-full max-w-4xl mx-auto mt-8">Cargando transmisión en vivo...</div>;
-  }
-
-  if (!activeVideo && !isAdPlaying && !radioUrl) {
-    return <div className="p-4 bg-black/40 text-white/70 text-center rounded-xl border border-white/10 w-full max-w-4xl mx-auto mt-4 text-sm">Sin transmisiones cargadas aún. Podés pegar un enlace de YouTube o Twitch desde /admin.</div>;
   }
 
   const ytEmbed = activeVideo?.video_url ? getYouTubeEmbedUrl(activeVideo.video_url) : null;
   const twitchEmbed = activeVideo?.video_url ? getTwitchEmbedUrl(activeVideo.video_url) : null;
+  const hasExternalLive = Boolean(ytEmbed || twitchEmbed || activeVideo?.video_url);
+  const usePlaylistMode = mode === "tv" && Boolean(currentTvSlot) && !(preferExternalLive && hasExternalLive);
+
+  if (!currentTvSlot && !activeVideo && !isAdPlaying && !radioUrl) {
+    return <div className="p-4 bg-black/40 text-white/70 text-center rounded-xl border border-white/10 w-full max-w-4xl mx-auto mt-4 text-sm">Sin transmisiones cargadas aún. Podés pegar un enlace de YouTube o Twitch desde /admin.</div>;
+  }
 
   const floatingClasses = isFloating
     ? "fixed bottom-20 left-4 w-[200px] sm:bottom-6 sm:left-6 sm:w-[300px] z-[60] shadow-2xl ring-1 ring-white/20 opacity-95 hover:opacity-100 scale-100 translate-y-0"
@@ -378,13 +627,83 @@ export default function VideoSection() {
         <div className={`transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] bg-black border border-white/10 rounded-xl overflow-hidden ${floatingClasses}`}>
 
           {!isFloating && (
-            <div className="flex items-center justify-between bg-black/60 border-b border-white/10 px-4 py-2.5">
-              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-brand-accent)] flex items-center gap-2">
-                📺 Video TV / Streaming En Vivo
-              </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                YouTube • Twitch • Productora 4
-              </span>
+            <div className="bg-black/75 border-b border-white/10 px-3.5 py-2.5 sm:px-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-brand-accent)] flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                  📺 Video TV & Streaming • Nexativa 24/7
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {hasExternalLive && currentTvSlot && (
+                    <button
+                      type="button"
+                      onClick={() => setPreferExternalLive((v) => !v)}
+                      className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-200 hover:bg-white/20 transition cursor-pointer"
+                    >
+                      {preferExternalLive ? "📺 Volver a TV 24/7" : "🔴 Ver Vivo Externo"}
+                    </button>
+                  )}
+                  {usePlaylistMode && (
+                    <button
+                      type="button"
+                      onClick={handleToggleTvAudio}
+                      className={`rounded-md border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                        tvMuted
+                          ? "border-amber-400/50 bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
+                          : "border-emerald-400/50 bg-emerald-500/25 text-emerald-200 hover:bg-emerald-500/35"
+                      }`}
+                    >
+                      <span>{tvMuted ? "🔇 Activar Audio" : "🔊 Silenciar Audio"}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Botones rápidos de cola TV: Spot 20s · Mega 98.3 (YT) · Nora 24h · Siguiente */}
+              {!preferExternalLive && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTvSource("spot")}
+                    className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                      currentTvSlot?.type === "spot"
+                        ? "border-[#e5b242] bg-[#e5b242] text-black shadow"
+                        : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                    }`}
+                  >
+                    Spot 20s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTvSource("youtube")}
+                    className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                      currentTvSlot?.type === "youtube"
+                        ? "border-red-500 bg-red-600 text-white shadow"
+                        : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                    }`}
+                  >
+                    Mega 98.3 (YT)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTvSource("nora24h")}
+                    className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                      currentTvSlot?.type === "news"
+                        ? "border-emerald-400 bg-emerald-500 text-black shadow"
+                        : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                    }`}
+                  >
+                    Nora 24h{activeNewsItems.length > 0 ? ` (${activeNewsItems.length})` : ""}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextTvSlot}
+                    className="ml-auto rounded-md border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-400/20 transition cursor-pointer"
+                  >
+                    Siguiente ▶
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -428,6 +747,99 @@ export default function VideoSection() {
                   onEnded={handleAdEnded}
                   className="w-full h-full object-contain bg-black z-40 relative"
                 />
+              ) : usePlaylistMode && currentTvSlot ? (
+                <div ref={tvPlayerBoxRef} className="absolute inset-0 bg-black">
+                  {currentTvSlot.type === "youtube" ? (
+                    <iframe
+                      key={`${currentTvSlot.slotKey}-${tvMuted ? "muted" : "sound"}`}
+                      src={`${currentTvSlot.url}&mute=${tvMuted ? 1 : 0}`}
+                      title={currentTvSlot.title}
+                      className="w-full h-full border-0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <video
+                      key={currentTvSlot.slotKey}
+                      ref={tvVideoRef}
+                      src={currentTvSlot.url}
+                      autoPlay
+                      muted={tvMuted}
+                      loop={currentTvSlot.type === "spot" && activeNewsItems.length === 0}
+                      playsInline
+                      onEnded={handleTvSlotEnded}
+                      onError={handleTvVideoError}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+
+                  {/* Zócalo TV Sutil + Controles discretos en esquina inferior */}
+                  <div className="pointer-events-none absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-3 py-2 sm:px-4 sm:py-2.5 border-t border-white/10 flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                            currentTvSlot.type === "youtube"
+                              ? "bg-red-600 text-white"
+                              : currentTvSlot.type === "news"
+                                ? "bg-emerald-500 text-black"
+                                : "bg-[#e5b242] text-black"
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              currentTvSlot.type === "spot" ? "bg-black" : "bg-white animate-ping"
+                            }`}
+                          />
+                          {currentTvSlot.type === "youtube"
+                            ? "MEGA 98.3 (YT) • EN VIVO"
+                            : currentTvSlot.type === "news"
+                              ? `NORA PERIODISTA • ${currentTvSlot.category.toUpperCase()}`
+                              : "SPOT OFICIAL • NEXATIVA & NORA IA 24/7"}
+                        </span>
+                        {currentTvSlot.expiresAt && (
+                          <span className="rounded bg-black/70 border border-white/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                            Vigencia: {formatRemainingCountdown(currentTvSlot.expiresAt, nowTickMs)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] sm:text-xs font-semibold text-white/95 truncate drop-shadow">
+                        {currentTvSlot.title}
+                      </p>
+                    </div>
+
+                    <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleToggleTvAudio}
+                        title={tvMuted ? "Activar audio" : "Silenciar audio"}
+                        className={`rounded-md border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition cursor-pointer ${
+                          tvMuted
+                            ? "border-amber-400/50 bg-black/70 text-amber-200 hover:bg-black/90"
+                            : "border-emerald-400/50 bg-emerald-950/80 text-emerald-200 hover:bg-emerald-900/90"
+                        }`}
+                      >
+                        {tvMuted ? "🔇 Audio" : "🔊 Silenciar"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextTvSlot}
+                        title="Siguiente fuente en cola"
+                        className="rounded-md border border-white/25 bg-black/70 px-2 py-1 text-[10px] font-bold text-white/90 backdrop-blur-md hover:bg-black/90 transition cursor-pointer"
+                      >
+                        Siguiente ▶
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleTvFullscreen()}
+                        title={isTvFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                        className="rounded-md border border-white/25 bg-black/70 px-2 py-1 text-[10px] font-bold text-white/90 backdrop-blur-md hover:bg-black/90 transition cursor-pointer"
+                      >
+                        {isTvFullscreen ? "🗗 Salir" : "⛶ Pantalla"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               ) : mode === "tv" && ytEmbed ? (
                 <iframe
                   src={ytEmbed}

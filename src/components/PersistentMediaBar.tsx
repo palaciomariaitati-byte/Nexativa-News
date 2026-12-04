@@ -74,15 +74,18 @@ export default function PersistentMediaBar() {
     audio.onplaying = () => {
       setIsPlaying(true);
       setIsBuffering(false);
+      (window as typeof window & { __nexativaRadioPlaying?: boolean }).__nexativaRadioPlaying = true;
     };
     audio.onwaiting = () => setIsBuffering(true);
     audio.onpause = () => {
       setIsPlaying(false);
       setIsBuffering(false);
+      (window as typeof window & { __nexativaRadioPlaying?: boolean }).__nexativaRadioPlaying = false;
     };
     audio.onerror = () => {
       setIsPlaying(false);
       setIsBuffering(false);
+      (window as typeof window & { __nexativaRadioPlaying?: boolean }).__nexativaRadioPlaying = false;
     };
 
     const handleExternalMediaPlay = (e: Event) => {
