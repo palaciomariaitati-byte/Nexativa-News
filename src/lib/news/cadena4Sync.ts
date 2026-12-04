@@ -24,6 +24,37 @@ const REQUEST_HEADERS = {
   Accept: "application/json, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
 };
 
+function notifyNoraChannelPublisher(article: {
+  id: string;
+  title: string;
+  excerpt?: string | null;
+  image_url?: string | null;
+  category?: string | null;
+  created_at?: string | null;
+}) {
+  const workerBase = String(process.env.NORA_WORKER_URL || "").trim().replace(/\/+$/, "");
+  if (!workerBase || !article?.id) return;
+
+  const secret = String(process.env.NEXORA_SYNC_SECRET || "").trim();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (secret) headers["x-nexora-secret"] = secret;
+
+  void fetch(`${workerBase}/api/wa/channel/publish`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      article,
+      force: false,
+      triggerSource: "cadena4_sync",
+    }),
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {
+    // No bloquear la sincronización editorial si worker-wa no está accesible
+  });
+}
+
 function decodeHtmlEntities(input: string): string {
   if (!input) return "";
   return input
@@ -243,11 +274,18 @@ export async function syncCadena4News(): Promise<Cadena4SyncResult> {
         created_at: item.pubDate,
       };
 
-      const { error: insertError } = await supabase.from("articles").insert([payload]);
+      const { data: insertedRow, error: insertError } = await supabase
+        .from("articles")
+        .insert([payload])
+        .select("id, title, excerpt, image_url, category, created_at")
+        .single();
       if (!insertError) {
         inserted++;
         existingUrls.add(normUrl);
         existingTitles.add(normTitle);
+        if (insertedRow?.id) {
+          notifyNoraChannelPublisher(insertedRow);
+        }
       } else {
         skipped++;
       }
