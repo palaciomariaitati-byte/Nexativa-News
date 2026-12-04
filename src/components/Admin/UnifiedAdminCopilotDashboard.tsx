@@ -24,6 +24,7 @@ import {
 import type { MarketStore } from "@/lib/market/types";
 import { getStoreOriginInfo } from "@/lib/market/types";
 import StoreQrCard from "@/components/Market/StoreQrCard";
+import NexoraInstitutionalFooter from "@/components/Footer/NexoraInstitutionalFooter";
 
 type AdminPanelId = "market" | "oficios" | "alquileres" | "editorial" | "whatsapp";
 
@@ -952,6 +953,8 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
           </div>
         </div>
       )}
+
+      <NexoraInstitutionalFooter compact />
     </div>
   );
 }

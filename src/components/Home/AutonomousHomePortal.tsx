@@ -29,6 +29,7 @@ import type {
 } from "@/lib/nora/soulEngine";
 import SovereignHomeDesign from "@/components/Home/SovereignHomeDesign";
 import VideoSection from "@/components/VideoSection";
+import NexoraInstitutionalFooter from "@/components/Footer/NexoraInstitutionalFooter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const DEFAULT_CADENA4_RADIO_URL = "https://ohradio.cc/cp/widgets/player/dj/?p=9402";
@@ -615,6 +616,10 @@ export default function AutonomousHomePortal({
           <VideoSection />
         </section>
       </main>
+
+      <div className="relative z-20">
+        <NexoraInstitutionalFooter glass />
+      </div>
     </div>
   );
 }

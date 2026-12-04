@@ -39,6 +39,7 @@ import type { VerifiedProperty } from '@/lib/supabase/serverQueries';
 import NewsTabs from '@/components/NewsTabs/NewsTabs';
 import SponsorsMarquee from '@/components/SponsorsMarquee';
 import VideoSection from '@/components/VideoSection';
+import NexoraInstitutionalFooter from '@/components/Footer/NexoraInstitutionalFooter';
 
 // ==========================================
 // MOCK DATA CONTRACTS & INTERFACES
@@ -1710,133 +1711,9 @@ export default function SovereignHomeDesign({
 
 
       {/* ====================================================
-          FOOTER INSTITUCIONAL
+          FOOTER INSTITUCIONAL UNIFICADO NEXORA ONE ENGINE
          ==================================================== */}
-      <footer
-        className={`border-t text-xs mt-20 transition-colors ${
-          darkMode ? 'bg-[#080c12] border-[#1a2332] text-gray-400' : 'bg-slate-100 border-slate-200 text-slate-600'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
-            {/* Editorial Brand Info */}
-            <div className="space-y-3">
-              <span className="text-xl font-serif font-black tracking-wider text-white">
-                NEXATIVA <span className="text-[#e5b242] italic">NEWS</span>
-              </span>
-              <p className="text-xs leading-relaxed text-gray-400">
-                Periodismo independiente, análisis financiero de alta fidelidad, portal de empleo y oficios, centro de
-                transmisiones deportivas y la red de alquileres garantizados de la región.
-              </p>
-              <div className="text-[11px] text-gray-500">
-                <span>ISSN 2953-481X</span> • <span>DNDA En trámite</span>
-              </div>
-            </div>
-
-            {/* Column 1: Secciones */}
-            <div className="space-y-2">
-              <h5 className="font-bold text-white uppercase text-[11px] tracking-wider">Portales Principales</h5>
-              <ul className="space-y-1.5">
-                <li>
-                  <Link href="/" className="hover:text-amber-400">
-                    Portada Global
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/news" className="hover:text-amber-400">
-                    Prensa & Noticias
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/empleos" className="text-emerald-400 hover:text-emerald-300 font-semibold">
-                    💼 Portal de Empleos & Oficios
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/guia/inmuebles" className="text-rose-400 hover:text-rose-300 font-semibold">
-                    🏠 Inmuebles Verificados Ituzaingó
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/guia" className="text-cyan-400 hover:text-cyan-300 font-semibold">
-                    📖 Guía Comercial de Proveedores
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/cultura" className="hover:text-amber-400">
-                    🎨 Espacio Cultural
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/clasificados" className="hover:text-amber-400">
-                    🏷️ Clasificados
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 2: Servicios & Alianzas */}
-            <div className="space-y-2">
-              <h5 className="font-bold text-white uppercase text-[11px] tracking-wider">Servicios Notariales</h5>
-              <ul className="space-y-1.5">
-                <li>
-                  <Link href="/guia/inmuebles" className="hover:text-amber-400">
-                    Garantía de Fechas & Inquilino
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/guia/inmuebles/registro" className="hover:text-amber-400">
-                    Publicar Inmueble con Verificación
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/guia/registro" className="hover:text-amber-400">
-                    Sumar Comercio a la Guía
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/empleos" className="hover:text-amber-400">
-                    Publicar Aviso de Empleo
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 3: Contacto & Redacción */}
-            <div className="space-y-2">
-              <h5 className="font-bold text-white uppercase text-[11px] tracking-wider">Mesa de Redacción</h5>
-              <p className="text-gray-400 leading-relaxed">
-                Edificio Corporativo Ituzaingó, Planta Editorial III. Corrientes / Buenos Aires, Argentina.
-              </p>
-              <div className="pt-2">
-                <span className="font-semibold text-gray-300 block">Canal Seguro de Denuncias:</span>
-                <a href="mailto:redaccion@nexativa.com.ar" className="text-amber-400 hover:underline">
-                  redaccion@nexativa.com.ar
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-8 border-t border-gray-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500">
-            <p>© 2024–2026 Nexativa Multimedia Group S.A. Todos los derechos reservados.</p>
-            <div className="flex flex-wrap items-center gap-4">
-              <span>
-                Desarrollado por <strong className="text-amber-400 font-semibold">Nexora One</strong>
-              </span>
-              <span className="hidden sm:inline text-gray-700">•</span>
-              <Link href="/legal-and-ip/terminos" className="hover:underline">
-                Términos del Servicio
-              </Link>
-              <Link href="/legal-and-ip/politica-privacidad" className="hover:underline">
-                Políticas de Privacidad
-              </Link>
-              <Link href="/legal-and-ip" className="hover:underline">
-                Código Deontológico
-              </Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <NexoraInstitutionalFooter />
     </div>
   );
 }
