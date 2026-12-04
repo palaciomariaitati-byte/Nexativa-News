@@ -1,5 +1,15 @@
 {
   "spotFileName": "Spot-20s-NexativaNews-NoraIA.webm",
   "spotUpdatedAt": "2026-12-04T18:23:08.395Z",
-  "items": []
+  "items": [
+    {
+      "id": "697d9d23-1a95-446e-865b-b7b22b4c41e7",
+      "title": "Flash Nexativa",
+      "category": "Local",
+      "fileName": "Flash-Top5-NoraPeriodista-20s-1-1796414729946.webm",
+      "uploadedAt": "2026-12-04T20:05:30.043Z",
+      "expiresAt": "2026-12-05T20:05:30.043Z",
+      "sizeBytes": 5225525
+    }
+  ]
 }

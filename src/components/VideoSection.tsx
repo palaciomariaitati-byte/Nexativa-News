@@ -68,12 +68,15 @@ const PLAYER_CONFIG = {
 const MEGA_983_YT_EMBED =
   "https://www.youtube.com/embed/live_stream?channel=UCtloZ7xFNO9O114pkoV9a5g&autoplay=1&playsinline=1&rel=0&enablejsapi=1";
 
+const TV_ALTERNATE_INTERVAL_MS = 30 * 60 * 1000;
+
 type PlaylistNewsItem = {
   id: string;
   title: string;
   category: "Local" | "Provincial";
   fileName: string;
   url: string;
+  publicUrl?: string;
   uploadedAt: string;
   expiresAt: string;
   remainingMs: number;
@@ -114,7 +117,8 @@ export default function VideoSection() {
     "/media/spot-oficial/Spot-20s-NexativaNews-NoraIA.webm"
   );
   const [tvNewsItems, setTvNewsItems] = useState<PlaylistNewsItem[]>([]);
-  const [tvSlotIndex, setTvSlotIndex] = useState(0);
+  const [activeSlotKey, setActiveSlotKey] = useState<string>("spot-oficial");
+  const [manualTvEpoch, setManualTvEpoch] = useState(0);
   const [tvMuted, setTvMuted] = useState(true);
   const [isTvFullscreen, setIsTvFullscreen] = useState(false);
   const [preferExternalLive, setPreferExternalLive] = useState(false);
@@ -223,37 +227,26 @@ export default function VideoSection() {
   const tvPlaylistSequence = React.useMemo<TvSequenceSlot[]>(() => {
     const seq: TvSequenceSlot[] = [];
 
-    if (activeNewsItems.length === 0) {
-      if (tvSpotUrl) {
-        seq.push({
-          slotKey: "spot-loop",
-          type: "spot",
-          title: "Ituzaingó 24/7 • Nora Periodista",
-          category: "Spot Oficial",
-          url: tvSpotUrl,
-        });
-      }
-    } else {
-      activeNewsItems.forEach((item, idx) => {
-        if (tvSpotUrl) {
-          seq.push({
-            slotKey: `spot-before-${item.id}-${idx}`,
-            type: "spot",
-            title: "Ituzaingó 24/7 • Nexativa News",
-            category: "Spot Oficial",
-            url: tvSpotUrl,
-          });
-        }
-        seq.push({
-          slotKey: `news-${item.id}`,
-          type: "news",
-          title: item.title,
-          category: item.category,
-          url: item.url,
-          expiresAt: item.expiresAt,
-        });
+    if (tvSpotUrl) {
+      seq.push({
+        slotKey: "spot-oficial",
+        type: "spot",
+        title: "Ituzaingó 24/7 • Nora IA",
+        category: "Spot Oficial",
+        url: tvSpotUrl,
       });
     }
+
+    activeNewsItems.forEach((item) => {
+      seq.push({
+        slotKey: `news-${item.id}`,
+        type: "news",
+        title: item.title,
+        category: item.category,
+        url: item.publicUrl || item.url,
+        expiresAt: item.expiresAt,
+      });
+    });
 
     seq.push({
       slotKey: "mega-983-yt",
@@ -266,37 +259,94 @@ export default function VideoSection() {
     return seq;
   }, [activeNewsItems, tvSpotUrl]);
 
-  const currentTvSlot =
-    tvPlaylistSequence.length > 0
-      ? tvPlaylistSequence[tvSlotIndex % tvPlaylistSequence.length]
-      : null;
+  const currentTvSlot = React.useMemo<TvSequenceSlot | null>(() => {
+    if (tvPlaylistSequence.length === 0) return null;
+    const exact = tvPlaylistSequence.find((s) => s.slotKey === activeSlotKey);
+    if (exact) return exact;
+    if (activeSlotKey.startsWith("news-")) {
+      const anyNews = tvPlaylistSequence.find((s) => s.type === "news");
+      if (anyNews) return anyNews;
+    }
+    return tvPlaylistSequence[0];
+  }, [tvPlaylistSequence, activeSlotKey]);
 
-  const handleSelectTvSource = (target: "spot" | "youtube" | "nora24h") => {
+  const tvRotationRef = useRef({
+    mode,
+    preferExternalLive,
+    currentSlot: currentTvSlot,
+    sequence: tvPlaylistSequence,
+  });
+
+  useEffect(() => {
+    tvRotationRef.current = {
+      mode,
+      preferExternalLive,
+      currentSlot: currentTvSlot,
+      sequence: tvPlaylistSequence,
+    };
+  }, [mode, preferExternalLive, currentTvSlot, tvPlaylistSequence]);
+
+  // Alterna automáticamente cada 30 minutos entre Spot Oficial 20s y Flash Informativo TV activo,
+  // sin interrumpir nunca si el usuario eligió manualmente Mega 98.3 en YouTube.
+  useEffect(() => {
+    const alternateTimer = setInterval(() => {
+      const state = tvRotationRef.current;
+      if (state.mode !== "tv" || state.preferExternalLive) return;
+      if (state.sequence.length === 0 || !state.currentSlot) return;
+
+      if (state.currentSlot.type === "youtube") {
+        return;
+      }
+
+      const firstSpot = state.sequence.find((s) => s.type === "spot");
+      const firstNews = state.sequence.find((s) => s.type === "news");
+
+      if (state.currentSlot.type === "spot" && firstNews) {
+        setActiveSlotKey(firstNews.slotKey);
+      } else if (state.currentSlot.type === "news" && firstSpot) {
+        setActiveSlotKey(firstSpot.slotKey);
+      }
+    }, TV_ALTERNATE_INTERVAL_MS);
+
+    return () => clearInterval(alternateTimer);
+  }, [manualTvEpoch]);
+
+  const handleSelectTvSource = (target: "spot" | "youtube" | "nora24h", newsItemId?: string) => {
     setMode("tv");
     setPreferExternalLive(false);
     if (target === "youtube") {
-      const idx = tvPlaylistSequence.findIndex((s) => s.type === "youtube");
-      if (idx >= 0) setTvSlotIndex(idx);
+      setActiveSlotKey("mega-983-yt");
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("nexativa-media-play", { detail: { source: "tv" } }));
       }
       return;
     }
+    setManualTvEpoch((e) => e + 1);
     if (target === "nora24h") {
       void fetchTvPlaylist();
-      const newsIdx = tvPlaylistSequence.findIndex((s) => s.type === "news");
-      setTvSlotIndex(newsIdx >= 0 ? newsIdx : 0);
+      if (newsItemId) {
+        setActiveSlotKey(`news-${newsItemId}`);
+      } else {
+        const firstNews = tvPlaylistSequence.find((s) => s.type === "news");
+        setActiveSlotKey(firstNews ? firstNews.slotKey : "spot-oficial");
+      }
       return;
     }
-    const spotIdx = tvPlaylistSequence.findIndex((s) => s.type === "spot");
-    setTvSlotIndex(spotIdx >= 0 ? spotIdx : 0);
+    const spotSlot = tvPlaylistSequence.find((s) => s.type === "spot");
+    setActiveSlotKey(spotSlot ? spotSlot.slotKey : "spot-oficial");
   };
 
   const handleNextTvSlot = () => {
     if (tvPlaylistSequence.length === 0) return;
     setMode("tv");
     setPreferExternalLive(false);
-    setTvSlotIndex((prev) => (prev + 1) % tvPlaylistSequence.length);
+    setManualTvEpoch((e) => e + 1);
+    const curIdx = Math.max(
+      0,
+      tvPlaylistSequence.findIndex((s) => s.slotKey === currentTvSlot?.slotKey)
+    );
+    const nextSlot = tvPlaylistSequence[(curIdx + 1) % tvPlaylistSequence.length];
+    if (nextSlot) setActiveSlotKey(nextSlot.slotKey);
   };
 
   useEffect(() => {
@@ -348,15 +398,22 @@ export default function VideoSection() {
   };
 
   const handleTvSlotEnded = () => {
-    if (tvPlaylistSequence.length <= 1) {
-      if (tvVideoRef.current) {
-        tvVideoRef.current.currentTime = 0;
-        void tvVideoRef.current.play().catch(() => {});
+    if (currentTvSlot?.type === "news") {
+      const newsSlots = tvPlaylistSequence.filter((slot) => slot.type === "news");
+      if (newsSlots.length > 1) {
+        const pos = newsSlots.findIndex((s) => s.slotKey === currentTvSlot.slotKey);
+        const nextNews = newsSlots[(Math.max(0, pos) + 1) % newsSlots.length];
+        if (nextNews) {
+          setActiveSlotKey(nextNews.slotKey);
+          return;
+        }
       }
-      return;
     }
-    setTvSlotIndex((prev) => (prev + 1) % tvPlaylistSequence.length);
-    void fetchTvPlaylist();
+
+    if (tvVideoRef.current) {
+      tvVideoRef.current.currentTime = 0;
+      void tvVideoRef.current.play().catch(() => {});
+    }
   };
 
   const handleTvVideoError = () => {
@@ -684,17 +741,38 @@ export default function VideoSection() {
                   >
                     Mega 98.3 (YT)
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTvSource("nora24h")}
-                    className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
-                      currentTvSlot?.type === "news"
-                        ? "border-emerald-400 bg-emerald-500 text-black shadow"
-                        : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
-                    }`}
-                  >
-                    Nora 24h{activeNewsItems.length > 0 ? ` (${activeNewsItems.length})` : ""}
-                  </button>
+                  {activeNewsItems.length > 0 ? (
+                    activeNewsItems.map((item) => {
+                      const isSelected = currentTvSlot?.slotKey === `news-${item.id}`;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleSelectTvSource("nora24h", item.id)}
+                          title={`Flash Informativo TV: ${item.title}`}
+                          className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer max-w-[190px] truncate ${
+                            isSelected
+                              ? "border-emerald-400 bg-emerald-500 text-black shadow"
+                              : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                          }`}
+                        >
+                          🎬 {item.title}
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectTvSource("nora24h")}
+                      className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                        currentTvSlot?.type === "news"
+                          ? "border-emerald-400 bg-emerald-500 text-black shadow"
+                          : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                      }`}
+                    >
+                      Nora 24h
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleNextTvSlot}
@@ -765,7 +843,7 @@ export default function VideoSection() {
                       src={currentTvSlot.url}
                       autoPlay
                       muted={tvMuted}
-                      loop={currentTvSlot.type === "spot" && activeNewsItems.length === 0}
+                      loop={currentTvSlot.type === "spot" || (currentTvSlot.type === "news" && activeNewsItems.length <= 1)}
                       playsInline
                       onEnded={handleTvSlotEnded}
                       onError={handleTvVideoError}

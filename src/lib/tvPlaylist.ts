@@ -163,8 +163,12 @@ export async function purgeExpiredTvVideos(mediaRoot?: string): Promise<{
   }
 
   if (removedFiles.length > 0 || kept.length !== manifest.items.length) {
-    await writeManifest({ ...manifest, items: kept }, mediaRoot);
-    console.info(`[TV-AutoPurge] Eliminados ${removedFiles.length} video(s) vencidos (>24h):`, removedFiles);
+    try {
+      await writeManifest({ ...manifest, items: kept }, mediaRoot);
+      console.info(`[TV-AutoPurge] Eliminados ${removedFiles.length} video(s) vencidos (>24h):`, removedFiles);
+    } catch {
+      // En entornos read-only (ej. Vercel serverless) ignoramos escritura en disco
+    }
   }
 
   return {
