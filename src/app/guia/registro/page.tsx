@@ -12,6 +12,7 @@ export default function GuiaRegistroDirectoPage() {
   const [description, setDescription] = useState("");
   const [featuredOffer, setFeaturedOffer] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [legalConsent, setLegalConsent] = useState(true);
   const [activated, setActivated] = useState(false);
   const [activatedBiz, setActivatedBiz] = useState<any>(null);
 
@@ -19,6 +20,10 @@ export default function GuiaRegistroDirectoPage() {
     e.preventDefault();
     if (!name.trim() || !whatsapp.trim()) {
       alert("Por favor completá el Nombre del Comercio y tu WhatsApp.");
+      return;
+    }
+    if (!legalConsent) {
+      alert("Debés aceptar la Política de Datos Personales (Ley 25.326) y Deslinde Comercial (Ley 24.240).");
       return;
     }
     setSubmitting(true);
@@ -176,9 +181,28 @@ export default function GuiaRegistroDirectoPage() {
               </span>
             </div>
 
+            <div className="rounded-xl border border-slate-700/80 bg-slate-950/80 p-3.5 text-[11px] text-slate-300 space-y-2">
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={legalConsent}
+                  onChange={(e) => setLegalConsent(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-600 accent-emerald-500"
+                />
+                <span>
+                  <strong>Consentimiento Informado (Ley 25.326 · AAIP):</strong> Autorizo la publicación de mis datos comerciales y WhatsApp de contacto en la Guía y canales de Nexativa News. Podré ejercer mis derechos ARCO o solicitar baja inmediata enviando un mail a{" "}
+                  <a href="mailto:nexoraone@nexativanews.com.ar" className="text-emerald-300 underline">
+                    nexoraone@nexativanews.com.ar
+                  </a>
+                  .{" "}
+                  <strong>Ley 24.240 / DNU 274/2019:</strong> Nexativa News actúa como plataforma de difusión; cada comercio es exclusivo responsable de sus precios, stock y habilitaciones.
+                </span>
+              </label>
+            </div>
+
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !legalConsent}
               className="w-full py-4 rounded-xl font-black bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 text-base shadow-xl shadow-emerald-500/25 transition-all transform active:scale-95 flex items-center justify-center gap-2 mt-4 disabled:opacity-50"
             >
               <Sparkles className="w-5 h-5 text-slate-950" />

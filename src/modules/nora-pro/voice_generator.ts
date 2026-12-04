@@ -28,6 +28,7 @@ export async function generateNoraAudio(text: string): Promise<string | null> {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!response.ok) {

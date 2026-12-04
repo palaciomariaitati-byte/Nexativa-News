@@ -99,10 +99,21 @@ export async function readManifest(mediaRoot?: string): Promise<TvPlaylistManife
   }
 }
 
+const snapshotCache = new Map<string, { ts: number; data: any }>();
+const snapshotInFlight = new Map<string, Promise<any>>();
+const SNAPSHOT_TTL_MS = 3000;
+
+function invalidateTvSnapshotCache() {
+  snapshotCache.clear();
+}
+
 export async function writeManifest(manifest: TvPlaylistManifest, mediaRoot?: string): Promise<void> {
   await ensureTvMediaDirs(mediaRoot);
   const { manifestPath } = getPaths(mediaRoot);
-  await fs.writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  const tmpPath = `${manifestPath}.${process.pid}.${crypto.randomBytes(3).toString("hex")}.tmp`;
+  await fs.writeFile(tmpPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  await fs.rename(tmpPath, manifestPath);
+  invalidateTvSnapshotCache();
 }
 
 /**
@@ -179,53 +190,72 @@ export async function purgeExpiredTvVideos(mediaRoot?: string): Promise<{
 }
 
 export async function getTvPlaylistSnapshot(mediaRoot?: string, apiMediaPrefix = "/api/tv-media") {
-  const purge = await purgeExpiredTvVideos(mediaRoot);
-  const manifest = await readManifest(mediaRoot);
-  const { spotDir } = getPaths(mediaRoot);
-
-  let spotExists = false;
-  let spotSizeBytes = 0;
-  try {
-    const stat = await fs.stat(path.join(spotDir, path.basename(manifest.spotFileName)));
-    spotExists = stat.isFile();
-    spotSizeBytes = stat.size;
-  } catch {
-    spotExists = false;
+  const cacheKey = `${mediaRoot || "default"}|${apiMediaPrefix}`;
+  const cached = snapshotCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < SNAPSHOT_TTL_MS) {
+    return cached.data;
+  }
+  const existingFlight = snapshotInFlight.get(cacheKey);
+  if (existingFlight) {
+    return existingFlight;
   }
 
-  const nowMs = Date.now();
-  const items = manifest.items
-    .map((item) => {
-      const expiresMs = Date.parse(item.expiresAt);
-      const remainingMs = Math.max(0, expiresMs - nowMs);
-      return {
-        ...item,
-        url: `${apiMediaPrefix}/tv-playlist/${encodeURIComponent(path.basename(item.fileName))}`,
-        publicUrl: `/media/tv-playlist/${encodeURIComponent(path.basename(item.fileName))}`,
-        remainingMs,
-      };
-    })
-    .filter((i) => i.remainingMs > 0);
+  const job = (async () => {
+    const purge = await purgeExpiredTvVideos(mediaRoot);
+    const manifest = await readManifest(mediaRoot);
+    const { spotDir } = getPaths(mediaRoot);
 
-  return {
-    ok: true,
-    spot: {
-      fileName: manifest.spotFileName,
-      exists: spotExists,
-      sizeBytes: spotSizeBytes,
-      updatedAt: manifest.spotUpdatedAt,
-      url: spotExists
-        ? `${apiMediaPrefix}/spot-oficial/${encodeURIComponent(path.basename(manifest.spotFileName))}`
-        : null,
-      publicUrl: spotExists
-        ? `/media/spot-oficial/${encodeURIComponent(path.basename(manifest.spotFileName))}`
-        : null,
-    },
-    items,
-    activeCount: items.length,
-    lastPurge: purge,
-    serverTime: new Date(nowMs).toISOString(),
-  };
+    let spotExists = false;
+    let spotSizeBytes = 0;
+    try {
+      const stat = await fs.stat(path.join(spotDir, path.basename(manifest.spotFileName)));
+      spotExists = stat.isFile();
+      spotSizeBytes = stat.size;
+    } catch {
+      spotExists = false;
+    }
+
+    const nowMs = Date.now();
+    const items = manifest.items
+      .map((item) => {
+        const expiresMs = Date.parse(item.expiresAt);
+        const remainingMs = Math.max(0, expiresMs - nowMs);
+        return {
+          ...item,
+          url: `${apiMediaPrefix}/tv-playlist/${encodeURIComponent(path.basename(item.fileName))}`,
+          publicUrl: `/media/tv-playlist/${encodeURIComponent(path.basename(item.fileName))}`,
+          remainingMs,
+        };
+      })
+      .filter((i) => i.remainingMs > 0);
+
+    const payload = {
+      ok: true,
+      spot: {
+        fileName: manifest.spotFileName,
+        exists: spotExists,
+        sizeBytes: spotSizeBytes,
+        updatedAt: manifest.spotUpdatedAt,
+        url: spotExists
+          ? `${apiMediaPrefix}/spot-oficial/${encodeURIComponent(path.basename(manifest.spotFileName))}`
+          : null,
+        publicUrl: spotExists
+          ? `/media/spot-oficial/${encodeURIComponent(path.basename(manifest.spotFileName))}`
+          : null,
+      },
+      items,
+      activeCount: items.length,
+      lastPurge: purge,
+      serverTime: new Date(nowMs).toISOString(),
+    };
+    snapshotCache.set(cacheKey, { ts: Date.now(), data: payload });
+    return payload;
+  })().finally(() => {
+    snapshotInFlight.delete(cacheKey);
+  });
+
+  snapshotInFlight.set(cacheKey, job);
+  return job;
 }
 
 export async function addNewsVideoToPlaylist({

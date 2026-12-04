@@ -94,6 +94,7 @@ export class NewsGenerator {
               'Accept': 'application/rss+xml, application/xml, text/xml, */*',
             },
             cache: 'no-store',
+            signal: AbortSignal.timeout(8000),
           });
 
           if (res.ok) {

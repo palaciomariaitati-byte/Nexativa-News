@@ -61,7 +61,19 @@ export default async function MarketDirectoryPage() {
         </div>
       </section>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+        <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-xs text-slate-300 leading-relaxed">
+          <strong className="text-amber-300">Aviso Legal (Ley 24.240 · DNU 274/2019 · Ley 25.326):</strong>{" "}
+          Nexativa News / Nora Market actúa exclusivamente como plataforma tecnológica de intermediación y difusión local. Cada vendedor, comercio o prestador decide sus precios en moneda legal y es exclusivo responsable por stock, calidad, garantías y entrega. Contacto ARCO y bajas:{" "}
+          <a href="mailto:nexoraone@nexativanews.com.ar" className="text-amber-300 underline">
+            nexoraone@nexativanews.com.ar
+          </a>{" "}
+          ·{" "}
+          <a href="/legal" className="text-sky-300 underline">
+            Ver Compendio Legal
+          </a>
+          .
+        </div>
         <MarketDirectoryClient
           stores={stores}
           featuredListings={featuredListings}

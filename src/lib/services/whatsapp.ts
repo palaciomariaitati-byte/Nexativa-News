@@ -46,7 +46,7 @@ ${adminUrl}
     const callmebotApiKey = process.env.CALLMEBOT_API_KEY;
     if (callmebotApiKey) {
       const callmebotUrl = `https://api.callmebot.com/whatsapp.php?phone=+${targetPhone}&text=${encodedText}&apikey=${callmebotApiKey}`;
-      const res = await fetch(callmebotUrl);
+      const res = await fetch(callmebotUrl, { signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         console.log("[WhatsApp Service] ✅ Notificación enviada exitosamente vía Callmebot API.");
         return { success: true, message: "Enviado vía WhatsApp API", waLink };
@@ -64,7 +64,8 @@ ${adminUrl}
           message: textMessage,
           link: waLink,
           data: payload
-        })
+        }),
+        signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
         console.log("[WhatsApp Service] ✅ Notificación enviada vía Webhook de WhatsApp.");

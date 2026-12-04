@@ -1,6 +1,15 @@
 import { NextRequest } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/securityHardening";
 
 export const dynamic = "force-dynamic";
+
+function sanitizePlainText(value: string, maxLen: number): string {
+  return String(value || "")
+    .replace(/[\u0000-\u001F\u007F<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
 
 function escapeXml(value: string): string {
   return String(value || "")
@@ -35,13 +44,26 @@ function wrapLines(text: string, maxChars = 36, maxLines = 4): string[] {
 }
 
 export async function GET(req: NextRequest) {
-  const rawTitle = req.nextUrl.searchParams.get("title") || "Actualidad • Ituzaingó & Litoral";
-  const rawCat = req.nextUrl.searchParams.get("cat") || "NOTICIAS";
-  const rawSource = req.nextUrl.searchParams.get("source") || "";
+  const rl = checkRateLimit(`card-image:${getClientIp(req)}`, 150, 60_000);
+  if (!rl.allowed) {
+    return new Response("Too Many Requests", {
+      status: 429,
+      headers: { "Retry-After": String(rl.retryAfterSec) },
+    });
+  }
 
-  const category = rawCat.trim().toUpperCase().slice(0, 26) || "NOTICIAS";
+  const rawTitle = sanitizePlainText(
+    req.nextUrl.searchParams.get("title") || "Actualidad • Ituzaingó & Litoral",
+    140
+  );
+  const rawCat = sanitizePlainText(req.nextUrl.searchParams.get("cat") || "NOTICIAS", 32);
+  const rawSource = sanitizePlainText(req.nextUrl.searchParams.get("source") || "", 48);
+
+  const category = rawCat.toUpperCase().slice(0, 26) || "NOTICIAS";
   const lines = wrapLines(rawTitle, 34, 3);
-  const sourceLabel = rawSource ? `Fuente: ${rawSource.trim().slice(0, 32)}` : "Ituzaingó • Corrientes • Argentina";
+  const sourceLabel = rawSource
+    ? `Fuente: ${rawSource.slice(0, 32)} • Vía Nexativa News`
+    : "Ituzaingó • Corrientes • Argentina";
 
   const titleSvg = lines
     .map(
@@ -89,6 +111,8 @@ export async function GET(req: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "public, max-age=86400",
     },
   });

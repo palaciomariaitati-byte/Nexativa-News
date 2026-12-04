@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import supabaseAdmin from "@/lib/supabase/admin";
+import { assertAdminOrInternalAuth } from "@/lib/securityHardening";
 import { generatePersonalizedPitch, JournalistTarget } from "@/modules/nora-pro/press_pitching";
 import { sendWhatsAppNotification } from "@/lib/services/whatsapp";
 import fs from "fs";
@@ -29,6 +30,8 @@ export async function GET() {
 
 // POST Endpoint: Insertar o Publicar comercios y disparar Nora Stealth Growth & Pitching
 export async function POST(req: Request) {
+  const denied = await assertAdminOrInternalAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const { businesses, action } = body;
@@ -135,6 +138,8 @@ export async function POST(req: Request) {
 
 // DELETE Endpoint: Eliminar un comercio de la Guía Comercial por ID
 export async function DELETE(req: Request) {
+  const denied = await assertAdminOrInternalAuth(req);
+  if (denied) return denied;
   try {
     const { id } = await req.json();
     if (!id) {

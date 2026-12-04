@@ -584,7 +584,9 @@ export default function AutonomousHomePortal({
                             {art.title}
                           </h3>
                           <span className="text-[10px] text-slate-300/80">
-                            {isCadena4 ? "Fuente: Cadena 4" : (art.category || "Ituzaingó").toUpperCase()}
+                            {isCadena4
+                              ? "Fuente: Cadena 4 • Vía Nexativa News"
+                              : `Fuente: ${art.external_url ? (() => { try { return new URL(art.external_url).hostname.replace(/^www\./, ""); } catch { return art.category || "Portal"; } })() : "Redacción Nexativa News"} • Vía Nexativa News`}
                           </span>
                         </div>
                       </div>

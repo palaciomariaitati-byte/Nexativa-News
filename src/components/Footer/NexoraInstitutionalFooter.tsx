@@ -145,18 +145,26 @@ export default function NexoraInstitutionalFooter({
         </div>
 
         {/* Copyright Legal */}
-        <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
-          <p className="text-center sm:text-left">
-            Copyright © 2026 Nexativa News • Todos los derechos reservados • Una solución de{" "}
-            <strong className="text-amber-300">Nexora One Engine</strong> (Ituzaingó, Corrientes, Argentina).
+        <div className="pt-4 border-t border-white/10 space-y-2 text-[11px] text-slate-400">
+          <p className="text-[10px] text-slate-400/90 leading-relaxed text-center sm:text-left">
+            Plataforma tecnológica de difusión e intermediación (Ley 24.240 / DNU 274/2019): cada comercio, prestador y anunciante responde por precios, stock y calidad. Citas informativas con atribución de fuente (Ley 11.723 Art. 28). Derechos ARCO y baja (Ley 25.326): nexoraone@nexativanews.com.ar.
           </p>
-          <div className="flex items-center gap-3 shrink-0">
-            <Link href="/legal-and-ip/terminos" className="hover:text-white hover:underline">
-              Términos
-            </Link>
-            <Link href="/legal-and-ip/politica-privacidad" className="hover:text-white hover:underline">
-              Privacidad
-            </Link>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p className="text-center sm:text-left">
+              Copyright © 2026 Nexativa News • Todos los derechos reservados • Una solución de{" "}
+              <strong className="text-amber-300">Nexora One Engine</strong> (Ituzaingó, Corrientes, Argentina).
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+              <Link href="/legal" className="font-semibold text-amber-300 hover:text-amber-200 hover:underline">
+                Marco Legal (Ley 11.723 · 25.326 · 24.240)
+              </Link>
+              <Link href="/legal-and-ip/terminos" className="hover:text-white hover:underline">
+                Términos
+              </Link>
+              <Link href="/legal-and-ip/politica-privacidad" className="hover:text-white hover:underline">
+                Privacidad
+              </Link>
+            </div>
           </div>
         </div>
       </div>

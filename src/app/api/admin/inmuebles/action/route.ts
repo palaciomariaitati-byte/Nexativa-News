@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { assertAdminOrInternalAuth } from "@/lib/securityHardening";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const denied = await assertAdminOrInternalAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const { 
@@ -98,6 +101,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const denied = await assertAdminOrInternalAuth(req);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(req.url);
     const property_id = searchParams.get("id") || searchParams.get("property_id");

@@ -19,12 +19,20 @@ export async function GET(
     return NextResponse.json({ error: "Carpeta inválida" }, { status: 404 });
   }
 
-  const safeFile = path.basename(decodeURIComponent(filename || ""));
+  const rawFile = decodeURIComponent(filename || "");
+  if (!rawFile || rawFile.includes("..") || rawFile.includes("\\") || rawFile.includes("/")) {
+    return NextResponse.json({ error: "Ruta inválida" }, { status: 400 });
+  }
+  const safeFile = path.basename(rawFile);
   if (!/\.(mp4|webm)$/i.test(safeFile)) {
     return NextResponse.json({ error: "Formato inválido" }, { status: 404 });
   }
 
-  const fullPath = path.join(resolveNexativaMediaRoot(), folder, safeFile);
+  const folderRoot = path.resolve(resolveNexativaMediaRoot(), folder);
+  const fullPath = path.resolve(folderRoot, safeFile);
+  if (!fullPath.startsWith(`${folderRoot}${path.sep}`)) {
+    return NextResponse.json({ error: "Acceso denegado" }, { status: 403 });
+  }
   const stat = await fs.stat(fullPath).catch(() => null);
   if (!stat || !stat.isFile()) {
     return NextResponse.json({ error: "Video no encontrado" }, { status: 404 });

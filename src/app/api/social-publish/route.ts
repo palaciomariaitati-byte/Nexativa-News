@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { assertAdminOrInternalAuth } from '@/lib/securityHardening';
 
 export async function POST(req: Request) {
+  const denied = await assertAdminOrInternalAuth(req);
+  if (denied) return denied;
   try {
     const { id, type } = await req.json();
     if (!id || !type) return NextResponse.json({ error: "ID y type son obligatorios" }, { status: 400 });

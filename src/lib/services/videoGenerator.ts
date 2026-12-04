@@ -35,7 +35,8 @@ export async function dispatchSurrealVideoJob(
         body: JSON.stringify({
           inputs: fullPrompt,
           parameters: { num_frames: 81, fps: 16 }
-        })
+        }),
+        signal: AbortSignal.timeout(8000),
       }).then(async (res) => {
         if (res.ok) {
           const arrayBuf = await res.arrayBuffer();
@@ -66,7 +67,8 @@ export async function dispatchSurrealVideoJob(
               await fetch(webhookNotifyUrl, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ jobId, status: "COMPLETED", videoUrl: publicUrl, phone: userPhoneOrSession })
+                body: JSON.stringify({ jobId, status: "COMPLETED", videoUrl: publicUrl, phone: userPhoneOrSession }),
+                signal: AbortSignal.timeout(8000),
               }).catch(() => {});
             }
           }

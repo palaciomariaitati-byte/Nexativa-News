@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 import supabaseAdmin from "@/lib/supabase/admin";
+import {
+  checkRateLimit,
+  extractLey11723Meta,
+  getClientIp,
+} from "@/lib/securityHardening";
 
 export const dynamic = "force-dynamic";
+
+const DIGEST_CACHE_TTL_MS = 15_000;
+const digestCache = new Map<string, { ts: number; payload: any }>();
+const digestInFlight = new Map<string, Promise<any>>();
 
 type ScopeKey = "LOCAL" | "PROVINCIAL" | "NACIONAL";
 
@@ -70,6 +79,14 @@ function scoreArticle(article: RawArticle, scope: ScopeKey): number {
 }
 
 export async function GET(request: Request) {
+  const rl = checkRateLimit(`top-digest:${getClientIp(request)}`, 150, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Límite de consultas alcanzado.", articles: [] },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const rawHours = Number.parseInt(searchParams.get("hours") || "24", 10);
@@ -77,7 +94,25 @@ export async function GET(request: Request) {
     const rawLimit = Number.parseInt(searchParams.get("limit") || "5", 10);
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 5) : 5;
 
-    const cutoffIso = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+    const cacheKey = `${hours}:${limit}`;
+    const cached = digestCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < DIGEST_CACHE_TTL_MS) {
+      return NextResponse.json(cached.payload, {
+        headers: { "Cache-Control": "public, max-age=15" },
+      });
+    }
+
+    const existingFlight = digestInFlight.get(cacheKey);
+    if (existingFlight) {
+      const shared = await existingFlight;
+      return NextResponse.json(shared, {
+        status: shared.ok ? 200 : 500,
+        headers: { "Cache-Control": "public, max-age=15" },
+      });
+    }
+
+    const job = (async () => {
+      const cutoffIso = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
     const [regionalRes, nationalRes] = await Promise.all([
       supabaseAdmin
@@ -99,10 +134,7 @@ export async function GET(request: Request) {
     ]);
 
     if (regionalRes.error && nationalRes.error) {
-      return NextResponse.json(
-        { ok: false, error: regionalRes.error.message, articles: [] },
-        { status: 500 }
-      );
+      return { ok: false, error: regionalRes.error.message, articles: [] };
     }
 
     const poolMap = new Map<string, RawArticle>();
@@ -112,10 +144,14 @@ export async function GET(request: Request) {
 
     const scored = [...poolMap.values()].map((art) => {
       const scope = classifyScope(art);
+      const legal = extractLey11723Meta(art.title, art.excerpt, art.external_url);
       return {
         ...art,
         scope,
         score: scoreArticle(art, scope),
+        fuente: legal.fuente,
+        attribution: legal.attribution,
+        ley11723Summary: legal.shortSummary,
         portalUrl: `https://www.nexativanews.com.ar/noticias/${art.id}`,
       };
     });
@@ -145,11 +181,23 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({
+    const payload = {
       ok: true,
       count: selected.length,
       hours,
       articles: selected,
+    };
+    digestCache.set(cacheKey, { ts: Date.now(), payload });
+    return payload;
+    })().finally(() => {
+      digestInFlight.delete(cacheKey);
+    });
+
+    digestInFlight.set(cacheKey, job);
+    const result = await job;
+    return NextResponse.json(result, {
+      status: result.ok ? 200 : 500,
+      headers: { "Cache-Control": "public, max-age=15" },
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Error inesperado";

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { assertAdminOrInternalAuth } from "@/lib/securityHardening";
 import {
   addNewsVideoToPlaylist,
   ensureTvPurgeScheduler,
@@ -28,6 +29,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = await assertAdminOrInternalAuth(req);
+  if (denied) return denied;
   ensureTvPurgeScheduler();
   try {
     const contentType = req.headers.get("content-type") || "";
@@ -101,6 +104,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied = await assertAdminOrInternalAuth(req);
+  if (denied) return denied;
   try {
     let id = req.nextUrl.searchParams.get("id") || "";
     if (!id) {
