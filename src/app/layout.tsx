@@ -19,6 +19,7 @@ import Providers from "@/components/Providers";
 import CartButton from "@/components/CartButton";
 import NoraAgent from "@/components/NoraAgent";
 import PersistentMediaBar from "@/components/PersistentMediaBar";
+import PwaInstallPrompt from "@/components/PwaInstallPrompt";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -100,6 +101,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans text-gray-200 text-lg">
         <Providers>
           <GlobalRealtimeListener />
+          <PwaInstallPrompt />
           <ModernLayoutWrapper>
             <Navbar />
             <ExternalNewsCarousel />

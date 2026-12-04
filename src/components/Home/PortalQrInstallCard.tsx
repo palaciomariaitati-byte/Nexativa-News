@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Download, Maximize2, QrCode, Smartphone, X } from "lucide-react";
+import { Check, Download, Maximize2, QrCode, Share2, Smartphone, X } from "lucide-react";
 
 const PORTAL_URL = "https://www.nexativanews.com.ar";
+const SHARE_TEXT = "Descubrí Nexativa News — Noticias, Nora Market, Radio FM Cadena 4 y Guía de Ituzaingó:";
 
 export default function PortalQrInstallCard() {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
@@ -12,6 +13,9 @@ export default function PortalQrInstallCard() {
   const [downloading, setDownloading] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [installed, setInstalled] = useState(false);
+  const [isIosSafari, setIsIosSafari] = useState(false);
+  const [showInstallTip, setShowInstallTip] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -29,22 +33,46 @@ export default function PortalQrInstallCard() {
       })
       .catch((err) => console.warn("[PortalQrInstallCard QR Error]:", err));
 
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as any).standalone === true;
+    if (standalone) setInstalled(true);
+
+    const ua = window.navigator.userAgent || "";
+    const isIos = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
+    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    if (isIos && isSafari) setIsIosSafari(true);
+
+    if ((window as any).__nexativaDeferredPwaPrompt) {
+      setInstallPrompt((window as any).__nexativaDeferredPwaPrompt);
+    }
+
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
+      (window as any).__nexativaDeferredPwaPrompt = e;
       setInstallPrompt(e);
+    };
+
+    const handlePromptReady = () => {
+      if ((window as any).__nexativaDeferredPwaPrompt) {
+        setInstallPrompt((window as any).__nexativaDeferredPwaPrompt);
+      }
     };
 
     const handleAppInstalled = () => {
       setInstalled(true);
       setInstallPrompt(null);
+      setShowInstallTip(false);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("nexativa-pwa-prompt-ready", handlePromptReady);
     window.addEventListener("appinstalled", handleAppInstalled);
 
     return () => {
       active = false;
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("nexativa-pwa-prompt-ready", handlePromptReady);
       window.removeEventListener("appinstalled", handleAppInstalled);
     };
   }, []);
@@ -75,15 +103,51 @@ export default function PortalQrInstallCard() {
   };
 
   const handleInstallPwa = async () => {
-    if (!installPrompt) return;
+    const promptEvent = installPrompt || (window as any).__nexativaDeferredPwaPrompt;
+    if (promptEvent) {
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice?.outcome === "accepted") {
+          setInstalled(true);
+        }
+        (window as any).__nexativaDeferredPwaPrompt = null;
+        setInstallPrompt(null);
+        return;
+      } catch {}
+    }
+    setShowInstallTip((prev) => !prev);
+  };
+
+  const handleShareApp = async () => {
     try {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice?.outcome === "accepted") {
-        setInstalled(true);
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({
+          title: "Nexativa News",
+          text: SHARE_TEXT,
+          url: PORTAL_URL,
+        });
+        setShareFeedback("¡Compartido!");
+        setTimeout(() => setShareFeedback(null), 2500);
+        return;
       }
-      setInstallPrompt(null);
+    } catch (err: any) {
+      if (err?.name === "AbortError") return;
+    }
+
+    // Fallback escritorio: copiar enlace al portapapeles + abrir WhatsApp listo para enviar
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(PORTAL_URL);
+      }
     } catch {}
+    setShareFeedback("Enlace copiado • Abriendo WhatsApp");
+    setTimeout(() => setShareFeedback(null), 3000);
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${PORTAL_URL}`)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
@@ -152,7 +216,7 @@ export default function PortalQrInstallCard() {
                 <span>{downloading ? "Guardando..." : "Guardar QR (PNG)"}</span>
               </button>
 
-              {installPrompt && !installed && (
+              {!installed && (
                 <button
                   type="button"
                   onClick={handleInstallPwa}
@@ -162,7 +226,28 @@ export default function PortalQrInstallCard() {
                   <span>Instalar App</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={handleShareApp}
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-100 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                {shareFeedback ? (
+                  <Check className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Share2 className="w-4 h-4 text-sky-300" />
+                )}
+                <span>{shareFeedback || "Compartir App"}</span>
+              </button>
             </div>
+
+            {showInstallTip && !installed && (
+              <p className="text-[11px] text-amber-200/95 bg-black/40 border border-amber-400/30 rounded-xl px-3 py-2 leading-relaxed">
+                {isIosSafari
+                  ? "En iPhone/iPad: tocá Compartir ⬆️ en Safari y luego elegí \"Agregar a pantalla de inicio\"."
+                  : "Tocá el menú de tu navegador (⋮) y elegí \"Instalar aplicación\" o \"Agregar a pantalla principal\"."}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -210,15 +295,45 @@ export default function PortalQrInstallCard() {
 
             <p className="text-xs font-mono text-amber-200 break-all">{PORTAL_URL}</p>
 
-            <button
-              type="button"
-              onClick={handleDownloadPng}
-              disabled={!qrDataUrl || downloading}
-              className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#e5b242] hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>{downloading ? "Generando PNG..." : "Guardar QR (PNG Alta Resolución)"}</span>
-            </button>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={handleDownloadPng}
+                disabled={!qrDataUrl || downloading}
+                className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#e5b242] hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>{downloading ? "Generando PNG..." : "Guardar QR (PNG Alta Resolución)"}</span>
+              </button>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {!installed && (
+                  <button
+                    type="button"
+                    onClick={handleInstallPwa}
+                    className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Smartphone className="w-4 h-4" />
+                    <span>Instalar App</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleShareApp}
+                  className={`w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-100 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                    installed ? "sm:col-span-2" : ""
+                  }`}
+                >
+                  {shareFeedback ? (
+                    <Check className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <Share2 className="w-4 h-4 text-sky-300" />
+                  )}
+                  <span>{shareFeedback || "Compartir App"}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
