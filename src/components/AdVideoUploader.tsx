@@ -59,7 +59,7 @@ export default function AdVideoUploader({ onSuccess, defaultPartnerId = "cadena4
       const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
       if (!supabaseUrl || !anonKey) {
-        throw new Error("Credenciales de Supabase no disponibles en el cliente.");
+        throw new Error("Servicio de carga temporalmente no disponible.");
       }
 
       // Subida con XMLHttpRequest para tener la BARRA DE CARGA REAL (%)

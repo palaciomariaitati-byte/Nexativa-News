@@ -59,7 +59,7 @@ export default function NexoraInstitutionalFooter({
                   NEXATIVA <span className="text-[#e5b242] italic">NEWS</span>
                 </p>
                 <p className="text-[11px] font-semibold text-amber-300/90">
-                  Desarrollado por Nexora One Engine • Arquitectura Soberana SOUL DB
+                  Desarrollado por Nexora One Engine • Ingeniería Digital &amp; Soluciones Inteligentes • Ituzaingó, Corrientes
                 </p>
               </div>
             </div>

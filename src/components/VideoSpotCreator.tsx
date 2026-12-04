@@ -1097,7 +1097,7 @@ export default function VideoSpotCreator({
       onUploadFinished(publicUrlData.publicUrl);
       setSuccess(true);
     } catch (err: any) {
-      alert(`Error al subir el video a Supabase: ${err.message}`);
+      alert("Error al subir el video. Intentá nuevamente en unos instantes.");
     } finally {
       setUploading(false);
     }

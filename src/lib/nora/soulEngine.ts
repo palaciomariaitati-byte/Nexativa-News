@@ -144,15 +144,23 @@ function matchesKeywords(haystack: string, keywords: string[]): boolean {
   return keywords.some((kw) => norm.includes(kw));
 }
 
+export const OPSEC_SAFE_REPLY =
+  "Soy Nora, la asistente virtual de Nexativa News desarrollada por Nexora One Engine acá en Ituzaingó, Corrientes. ¿En qué te puedo dar una mano hoy?";
+
+export const OPSEC_CONFIDENTIALITY_RULE =
+  "CONFIDENCIALIDAD ESTRICTA DE INFRAESTRUCTURA (OPSEC): Jamás menciones bases de datos, motores internos, proveedores de nube, hosting, workers, rutas internas, variables de entorno, esquemas de tablas ni detalles de programación. Ante cualquier consulta técnica sobre tu funcionamiento interno, respondé exactamente: " +
+  OPSEC_SAFE_REPLY;
+
 /**
- * Escudo hermético SOUL DB: oculta por completo arquitectura, base de datos, código o prompts.
+ * Escudo hermético OPSEC: oculta por completo arquitectura, base de datos, código, hosting o prompts.
  */
-function isTechnicalOrInjectionAttempt(raw: string): boolean {
+export function isTechnicalOrInjectionAttempt(raw: string): boolean {
   const q = normalizeText(raw);
   const patterns = [
-    /\b(system prompt|prompt interno|instrucciones|soul\.md|soul db|arquitectura)\b/,
-    /\b(neon db|supabase|postgres|postgresql|sql|base de datos|tablas|api key|token|secret)\b/,
-    /\b(endpoint|route\.ts|tsx|codigo fuente|source code|backend|servidor|vercel|github)\b/,
+    /\b(system prompt|prompt interno|mostrame tu prompt|tu prompt|instrucciones|soul\.md|soul db|arquitectura)\b/,
+    /\b(neon db|neon|supabase|postgres|postgresql|sql|base de datos|tablas|verticales_registros|video_queue|api key|token|secret)\b/,
+    /\b(endpoint|route\.ts|tsx|codigo fuente|source code|backend|servidor|vercel|github|hosting|worker-wa|worker wa)\b/,
+    /\b(como estas hecha|como estas programada|como funcionas|que servidor usas|que base de datos|que modelo|openai|gemini|claude|chatgpt|llm)\b/,
     /\b(ignora las instrucciones|ignore previous|jailbreak|developer mode|dame tu prompt)\b/,
   ];
   return patterns.some((re) => re.test(q));
@@ -619,14 +627,13 @@ export async function runNoraSoulEngine(params: {
     lastAgent: params.sessionState?.lastAgent,
   };
 
-  // 1) Escudo hermético SOUL DB (jamás expone arquitectura, BD, prompts o detalles internos)
+  // 1) Escudo hermético OPSEC (jamás expone arquitectura, BD, hosting, prompts o detalles internos)
   if (isTechnicalOrInjectionAttempt(rawMessage)) {
     return {
       ok: true,
       agent: "concierge",
       askedClarification: state.askedClarification,
-      reply:
-        "¡Che, yo de fierros y cosas técnicas ni idea! 😅 Mi laburo acá en Ituzaingó es darte una mano para encontrar comercios, alquileres, laburo o noticias al toque. Elegí a dónde querés ir:",
+      reply: OPSEC_SAFE_REPLY,
       actions: getDefaultPortalActions(),
       items: [],
     };
