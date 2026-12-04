@@ -18,7 +18,7 @@ export default function NexoraInstitutionalFooter({
   return (
     <footer
       className={`border-t border-white/15 text-slate-300 ${
-        compact ? "mt-8 pt-6 pb-6 px-4 rounded-2xl" : "mt-16 pt-10 pb-24 sm:pb-12 px-4 sm:px-6 lg:px-8"
+        compact ? "mt-8 pt-6 pb-24 px-4 rounded-2xl" : "mt-16 pt-10 pb-24 px-4 sm:px-6 lg:px-8"
       }`}
       style={
         glass
@@ -41,12 +41,14 @@ export default function NexoraInstitutionalFooter({
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               {!logoError ? (
-                <img
-                  src="/LogoNexoraOne.png"
-                  alt="Nexora One Engine"
-                  onError={() => setLogoError(true)}
-                  className="h-10 w-auto max-w-[140px] object-contain rounded-lg"
-                />
+                <div className="h-11 w-auto max-w-[190px] px-2.5 bg-black rounded-xl border border-sky-400/30 flex items-center justify-center shrink-0">
+                  <img
+                    src="/LogoNexoraOne.png"
+                    alt="Nexora One Engine"
+                    onError={() => setLogoError(true)}
+                    className="h-8 w-auto max-w-full object-contain"
+                  />
+                </div>
               ) : (
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#e5b242] to-cyan-500 flex items-center justify-center font-serif font-black text-slate-950 text-sm shadow">
                   N1
@@ -75,13 +77,23 @@ export default function NexoraInstitutionalFooter({
             </h4>
             <div className="space-y-2 text-xs">
               <a
-                href="https://wa.me/5492994620854?text=Hola%20Nexativa%20News%20%2F%20Nora%2C%20me%20contacto%20desde%20el%20portal."
+                href="https://wa.me/5493786611250?text=Hola%20Nexativa%20News%2C%20consulto%20por%20Publicidad%2C%20Tiendas%20y%20Servicios%20Comerciales."
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-emerald-400 hover:text-emerald-300 font-semibold transition"
+                className="flex items-start gap-2 text-emerald-400 hover:text-emerald-300 font-semibold transition"
               >
-                <MessageCircle className="w-4 h-4 shrink-0" />
-                <span>WhatsApp Redacción & Nora (+54 9 299 462-0854)</span>
+                <MessageCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>Publicidad, Tiendas y Servicios Comerciales: +54 9 3786 61-1250</span>
+              </a>
+
+              <a
+                href="https://wa.me/5493786414533?text=Hola%20Nexora%20One%20Engine%2C%20me%20contacto%20por%20desarrollo%20y%20soluciones%20tecnol%C3%B3gicas."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-2 text-sky-400 hover:text-sky-300 font-semibold transition"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>Nexora One Engine (Laboratorio &amp; Desarrollo): +54 9 3786 41-4533</span>
               </a>
 
               <a
