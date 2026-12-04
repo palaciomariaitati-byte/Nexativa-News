@@ -29,6 +29,7 @@ import type {
 } from "@/lib/nora/soulEngine";
 import SovereignHomeDesign from "@/components/Home/SovereignHomeDesign";
 import VideoSection from "@/components/VideoSection";
+import PortalQrInstallCard from "@/components/Home/PortalQrInstallCard";
 import NexoraInstitutionalFooter from "@/components/Footer/NexoraInstitutionalFooter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -615,6 +616,9 @@ export default function AutonomousHomePortal({
 
           <VideoSection />
         </section>
+
+        {/* BLOQUE COMPACTO QR REAL ESCANEABLE + INSTALACIÓN PWA */}
+        <PortalQrInstallCard />
       </main>
 
       <div className="relative z-20">
