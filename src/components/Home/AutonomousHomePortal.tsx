@@ -299,9 +299,9 @@ export default function AutonomousHomePortal({
             <div className="relative shrink-0">
               <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-[#e5b242] via-amber-300 to-cyan-400 shadow-2xl">
                 <img
-                  src="/nora-avatar.jpg?v=2"
+                  src="/avatarNora.png?v=3"
                   alt="Nora de Nexativa News"
-                  className="w-full h-full object-cover rounded-full border-2 border-white/80"
+                  className="w-full h-full object-cover object-top rounded-full border-2 border-white/80"
                 />
               </div>
               <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-[#0b1416] shadow" />

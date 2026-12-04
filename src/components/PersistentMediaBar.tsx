@@ -14,6 +14,7 @@ export default function PersistentMediaBar() {
   const pathname = usePathname();
   const [radioUrl, setRadioUrl] = useState<string>("");
   const [radioName, setRadioName] = useState<string>("Cadena 4 • FM En Vivo");
+  const [liveVideoTitle, setLiveVideoTitle] = useState<string>("");
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [minimized, setMinimized] = useState(false);
@@ -41,6 +42,15 @@ export default function PersistentMediaBar() {
         const nameRow = data.find((d: any) => d.key === "radio_name");
         if (urlRow?.value) setRadioUrl(urlRow.value);
         if (nameRow?.value) setRadioName(nameRow.value);
+
+        const { data: vid } = await supabase
+          .from("video_queue")
+          .select("title")
+          .in("status", ["playing", "queued"])
+          .order("status", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (mounted && vid?.title) setLiveVideoTitle(vid.title);
       } catch {}
     }
 
@@ -180,10 +190,11 @@ export default function PersistentMediaBar() {
 
       <Link
         href="/#streaming-vivo"
-        title="Ver Streaming TV En Vivo"
-        className="p-1.5 rounded-lg bg-white/10 hover:bg-amber-500/20 text-slate-200 hover:text-[#e5b242] transition shrink-0"
+        title={liveVideoTitle ? `Ver TV En Vivo: ${liveVideoTitle}` : "Ver Streaming TV En Vivo"}
+        className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-amber-500/20 text-slate-200 hover:text-[#e5b242] transition shrink-0 flex items-center gap-1 text-[10px] font-bold"
       >
         <Tv className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">TV</span>
       </Link>
 
       <button

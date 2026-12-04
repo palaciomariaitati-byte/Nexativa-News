@@ -63,6 +63,12 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
   const [counts, setCounts] = useState({ jobProfiles: 0, directoryBusinesses: 0, properties: 0 });
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
+  // Panel 4: Videos En Vivo (YouTube / Twitch / Stream)
+  const [liveVideos, setLiveVideos] = useState<Array<{ id: string; title: string; video_url: string; type: string; status: string }>>([]);
+  const [videoTitle, setVideoTitle] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [publishingVideo, setPublishingVideo] = useState(false);
+
   // Panel 5: Worker WA y Grupos
   const workerUrl = (process.env.NEXT_PUBLIC_NORA_WORKER_URL || "").replace(/\/+$/, "");
   const [workerStatus, setWorkerStatus] = useState<"unknown" | "online" | "offline">("unknown");
@@ -123,9 +129,56 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
     }
   };
 
+  const loadLiveVideos = async () => {
+    try {
+      const res = await fetch("/api/admin/streaming", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.videos)) setLiveVideos(data.videos);
+      }
+    } catch {}
+  };
+
+  const handlePublishLiveVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!videoTitle.trim() || !videoUrl.trim()) return;
+    setPublishingVideo(true);
+    try {
+      const res = await fetch("/api/admin/streaming", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "publish_live",
+          title: videoTitle.trim(),
+          video_url: videoUrl.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setVideoTitle("");
+        setVideoUrl("");
+        setCopilotReply("✅ Video publicado en vivo en la portada (YouTube / Twitch / Stream).");
+        await loadLiveVideos();
+      } else {
+        setCopilotReply(`⚠️ ${data.error || "No se pudo publicar el video."}`);
+      }
+    } catch {}
+    setPublishingVideo(false);
+  };
+
+  const handleVideoAction = async (action: "set_playing" | "delete", id: string) => {
+    await fetch("/api/admin/streaming", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, id }),
+    });
+    await loadLiveVideos();
+  };
+
   useEffect(() => {
     loadStores();
     loadVerticales();
+    loadLiveVideos();
   }, []);
 
   useEffect(() => {
@@ -252,9 +305,9 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
           <div className="flex items-center gap-4">
             <div className="relative w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-[#e5b242] to-cyan-400 shrink-0">
               <img
-                src="/nora-avatar.jpg?v=2"
+                src="/avatarNora.png?v=3"
                 alt="Nora Copiloto"
-                className="w-full h-full object-cover rounded-full border-2 border-[#0c131d]"
+                className="w-full h-full object-cover object-top rounded-full border-2 border-[#0c131d]"
               />
               <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0c131d]" />
             </div>
@@ -540,14 +593,102 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
 
       {/* PANEL 4: NOTICIAS, RADIO & AUSPICIANTES */}
       {activePanel === "editorial" && (
-        <section className="rounded-2xl border border-white/10 bg-[#0d131c] p-5 sm:p-6 space-y-5">
+        <section className="rounded-2xl border border-white/10 bg-[#0d131c] p-5 sm:p-6 space-y-6">
           <div className="border-b border-white/10 pb-4">
             <h2 className="text-lg font-serif font-bold text-white">
-              Noticias, Radio FM & Auspiciantes
+              Noticias, Radio FM, Videos TV & Auspiciantes
             </h2>
             <p className="text-xs text-slate-400">
-              Accesos directos para publicación rápida, flashes de última hora, programación de Cadena 4 y banners.
+              Publicá enlaces de YouTube, Twitch o streams en vivo al instante y accedé a redacción, flashes y sponsors.
             </p>
+          </div>
+
+          {/* Publicador Rápido de Videos YouTube / Twitch / Streams */}
+          <div className="rounded-2xl border border-cyan-500/30 bg-black/35 p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Tv className="w-4 h-4 text-cyan-400" />
+                <h3 className="font-bold text-sm text-white">
+                  Publicar Video En Vivo (YouTube, Twitch o Stream)
+                </h3>
+              </div>
+              <Link
+                href="/admin/streaming"
+                className="text-[11px] font-bold text-cyan-400 hover:underline"
+              >
+                Gestor Avanzado & Pautas →
+              </Link>
+            </div>
+
+            <form onSubmit={handlePublishLiveVideo} className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <input
+                type="text"
+                required
+                value={videoTitle}
+                onChange={(e) => setVideoTitle(e.target.value)}
+                placeholder="Título (ej: Cadena 4 En Vivo • Programa Especial)"
+                className="md:col-span-4 rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#e5b242]"
+              />
+              <input
+                type="url"
+                required
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=... o https://www.twitch.tv/..."
+                className="md:col-span-5 rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#e5b242]"
+              />
+              <button
+                type="submit"
+                disabled={publishingVideo}
+                className="md:col-span-3 rounded-xl bg-[#e5b242] hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-xs uppercase tracking-wider py-2.5 px-4 transition cursor-pointer"
+              >
+                {publishingVideo ? "Publicando..." : "Publicar En Vivo"}
+              </button>
+            </form>
+
+            {liveVideos.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-white/10">
+                {liveVideos.slice(0, 5).map((v) => (
+                  <div
+                    key={v.id}
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs bg-white/5 rounded-xl px-3 py-2 border border-white/10"
+                  >
+                    <div className="min-w-0 flex items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                          v.status === "playing"
+                            ? "bg-red-500/20 text-red-300 border border-red-500/40"
+                            : "bg-white/10 text-slate-300"
+                        }`}
+                      >
+                        {v.status === "playing" ? "● AL AIRE" : v.type}
+                      </span>
+                      <span className="font-bold text-white truncate max-w-[220px] sm:max-w-xs">
+                        {v.title}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {v.status !== "playing" && (
+                        <button
+                          type="button"
+                          onClick={() => handleVideoAction("set_playing", v.id)}
+                          className="text-emerald-400 hover:text-emerald-300 font-bold uppercase text-[10px] cursor-pointer"
+                        >
+                          Poner al Aire
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleVideoAction("delete", v.id)}
+                        className="text-red-400 hover:text-red-300 font-bold uppercase text-[10px] cursor-pointer"
+                      >
+                        Borrar
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -15,19 +15,47 @@ function getYouTubeEmbedUrl(url: string): string | null {
     if (parsedUrl.hostname.includes("youtube.com")) {
       if (parsedUrl.pathname.startsWith("/shorts/")) {
         videoId = parsedUrl.pathname.split("/")[2];
+      } else if (parsedUrl.pathname.startsWith("/live/")) {
+        videoId = parsedUrl.pathname.split("/")[2];
+      } else if (parsedUrl.pathname.startsWith("/embed/")) {
+        videoId = parsedUrl.pathname.split("/")[2];
       } else {
         videoId = parsedUrl.searchParams.get("v");
       }
     } else if (parsedUrl.hostname.includes("youtu.be")) {
-      videoId = parsedUrl.pathname.substring(1);
+      videoId = parsedUrl.pathname.substring(1).split("/")[0];
     }
-  } catch (e) {
+  } catch {
     // Ignore URL parse error
   }
 
   if (videoId) {
-    return `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&enablejsapi=1`;
+    return `https://www.youtube.com/embed/${videoId}?rel=0&playsinline=1&enablejsapi=1`;
   }
+  return null;
+}
+
+function getTwitchEmbedUrl(url: string): string | null {
+  if (!url) return null;
+  try {
+    const parsedUrl = new URL(url);
+    if (!parsedUrl.hostname.includes("twitch.tv")) return null;
+    const host =
+      typeof window !== "undefined" && window.location.hostname
+        ? window.location.hostname
+        : "www.nexativanews.com.ar";
+    const parents = Array.from(new Set([host, "www.nexativanews.com.ar", "nexativanews.com.ar", "localhost"]))
+      .map((p) => `parent=${encodeURIComponent(p)}`)
+      .join("&");
+
+    const parts = parsedUrl.pathname.split("/").filter(Boolean);
+    if (parts[0] === "videos" && parts[1]) {
+      return `https://player.twitch.tv/?video=${encodeURIComponent(parts[1])}&${parents}&autoplay=false`;
+    }
+    if (parts[0]) {
+      return `https://player.twitch.tv/?channel=${encodeURIComponent(parts[0])}&${parents}&autoplay=false`;
+    }
+  } catch {}
   return null;
 }
 
@@ -198,14 +226,27 @@ export default function VideoSection() {
     let reconnectTimeout: NodeJS.Timeout;
 
     const fetchActiveVideoAndAds = async () => {
-      // 1. Fetch Video de Vivo
-      const { data } = await supabase
+      // 1. Fetch Video de Vivo (playing, o fallback al primer queued disponible)
+      const { data: playingVideo } = await supabase
         .from("video_queue")
         .select("*")
         .eq("status", "playing")
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
-      if (data) setActiveVideo(data);
+      if (playingVideo) {
+        setActiveVideo(playingVideo);
+      } else {
+        const { data: queuedVideo } = await supabase
+          .from("video_queue")
+          .select("*")
+          .eq("status", "queued")
+          .order("position", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (queuedVideo) setActiveVideo(queuedVideo);
+      }
 
       // 2. Fetch Radio Settings (URL, Nombre y Logo)
       const { data: settingsData } = await supabase
@@ -314,9 +355,12 @@ export default function VideoSection() {
     return <div className="p-4 bg-gray-900 text-white text-center rounded-xl border border-white/10 w-full max-w-4xl mx-auto mt-8">Cargando transmisión en vivo...</div>;
   }
 
-  if (!activeVideo && !isAdPlaying) {
-    return <div className="p-4 bg-black/40 text-white/50 text-center rounded-xl border border-white/10 w-full max-w-4xl mx-auto mt-8">Próximamente estaremos en vivo.</div>;
+  if (!activeVideo && !isAdPlaying && !radioUrl) {
+    return <div className="p-4 bg-black/40 text-white/70 text-center rounded-xl border border-white/10 w-full max-w-4xl mx-auto mt-4 text-sm">Sin transmisiones cargadas aún. Podés pegar un enlace de YouTube o Twitch desde /admin.</div>;
   }
+
+  const ytEmbed = activeVideo?.video_url ? getYouTubeEmbedUrl(activeVideo.video_url) : null;
+  const twitchEmbed = activeVideo?.video_url ? getTwitchEmbedUrl(activeVideo.video_url) : null;
 
   const floatingClasses = isFloating 
     ? "fixed bottom-20 left-4 w-[200px] sm:bottom-6 sm:left-6 sm:w-[300px] z-[60] shadow-2xl ring-1 ring-white/20 opacity-95 hover:opacity-100 scale-100 translate-y-0" 
@@ -333,19 +377,19 @@ export default function VideoSection() {
       {showVideo ? (
         <div className={`transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] bg-black border border-white/10 rounded-xl overflow-hidden ${floatingClasses}`}>
           
-          {!isFloating && radioUrl && (
+          {!isFloating && (
             <div className="flex bg-black/50 border-b border-white/10">
               <button 
                 onClick={() => setMode("tv")}
-                className={`flex-1 py-3 text-sm font-bold uppercase tracking-wider transition-colors ${mode === "tv" ? "text-[var(--color-brand-accent)] border-b-2 border-[var(--color-brand-accent)] bg-white/5" : "text-white/50 hover:text-white/80"}`}
+                className={`flex-1 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer ${mode === "tv" ? "text-[var(--color-brand-accent)] border-b-2 border-[var(--color-brand-accent)] bg-white/5" : "text-white/50 hover:text-white/80"}`}
               >
-                📺 TV en Vivo
+                📺 Video TV / Streaming
               </button>
               <button 
                 onClick={() => setMode("radio")}
-                className={`flex-1 py-3 text-sm font-bold uppercase tracking-wider transition-colors ${mode === "radio" ? "text-[var(--color-brand-accent)] border-b-2 border-[var(--color-brand-accent)] bg-white/5" : "text-white/50 hover:text-white/80"}`}
+                className={`flex-1 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer ${mode === "radio" ? "text-[var(--color-brand-accent)] border-b-2 border-[var(--color-brand-accent)] bg-white/5" : "text-white/50 hover:text-white/80"}`}
               >
-                📻 Radio
+                📻 Radio FM
               </button>
             </div>
           )}
@@ -389,6 +433,21 @@ export default function VideoSection() {
                   playsInline
                   onEnded={handleAdEnded}
                   className="w-full h-full object-contain bg-black z-40 relative"
+                />
+              ) : mode === "tv" && ytEmbed ? (
+                <iframe
+                  src={ytEmbed}
+                  title={activeVideo?.title || "YouTube Streaming En Vivo"}
+                  className="absolute inset-0 w-full h-full border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              ) : mode === "tv" && twitchEmbed ? (
+                <iframe
+                  src={twitchEmbed}
+                  title={activeVideo?.title || "Twitch Streaming En Vivo"}
+                  className="absolute inset-0 w-full h-full border-0"
+                  allowFullScreen
                 />
               ) : mode === "tv" && activeVideo?.video_url ? (
                 <ReactPlayer

@@ -271,9 +271,9 @@ export default function NoraAgent() {
             <div className="flex items-center gap-3">
               <div className="relative w-10 h-10 rounded-full border-2 border-white/70 overflow-hidden bg-slate-900 shrink-0">
                 <img
-                  src="/nora-avatar.jpg?v=2"
+                  src="/avatarNora.png?v=3"
                   alt="Nora"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                   onError={(e) => {
                     e.currentTarget.style.display = "none";
                   }}
@@ -470,9 +470,9 @@ export default function NoraAgent() {
             className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full p-0.5 bg-gradient-to-tr from-[#e5b242] via-amber-500 to-cyan-500 shadow-2xl shadow-black/70 hover:scale-105 active:scale-95 transition-all flex items-center justify-center overflow-hidden border-2 border-white/60 cursor-pointer shrink-0"
           >
             <img
-              src="/nora-avatar.jpg?v=2"
+              src="/avatarNora.png?v=3"
               alt="Nora"
-              className="w-full h-full object-cover rounded-full"
+              className="w-full h-full object-cover object-top rounded-full"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
               }}

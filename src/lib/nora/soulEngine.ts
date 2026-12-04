@@ -52,7 +52,7 @@ export interface NoraEngineResponse {
 export const SOUL_DB_IDENTITY = {
   name: "Nora",
   role: "Anfitriona de Ituzaingó",
-  avatar: "/nora-avatar.jpg?v=2",
+  avatar: "/avatarNora.png?v=3",
   officialWhatsApp: "5493786611250",
   waLinks: {
     marketGroup:
