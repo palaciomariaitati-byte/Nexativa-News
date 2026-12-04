@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Newspaper } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 
 type SafeNewsImageProps = {
   src?: string | null;
@@ -12,16 +11,22 @@ type SafeNewsImageProps = {
   compact?: boolean;
 };
 
-function isValidImageUrl(url?: string | null): url is string {
-  if (!url) return false;
-  const trimmed = url.trim();
-  if (!trimmed || trimmed.length < 4) return false;
-  if (trimmed.startsWith("/")) return true;
+export function sanitizeNewsImageUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const decoded = url
+    .trim()
+    .replace(/&amp;/gi, "&")
+    .replace(/&#38;/g, "&");
+  if (!decoded || decoded.length < 5) return null;
+  if (/1x1|spacer|pixel\.gif|blank\.gif|about:blank|data:image\/gif/i.test(decoded)) {
+    return null;
+  }
+  if (decoded.startsWith("/")) return decoded;
   try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
+    const parsed = new URL(decoded);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -31,60 +36,51 @@ export default function SafeNewsImage({
   category,
   className = "w-full h-full",
   imgClassName = "w-full h-full object-cover",
-  compact = false,
 }: SafeNewsImageProps) {
-  const [hasError, setHasError] = useState(false);
+  const cleanPrimary = sanitizeNewsImageUrl(src);
+  const dynamicFallback = `/api/news/card-image?title=${encodeURIComponent(
+    alt || "Nexativa News"
+  )}&cat=${encodeURIComponent(category || "NOTICIAS")}`;
+  const staticFallback = "/media/news-fallback.svg";
+
+  const [stage, setStage] = useState<"primary" | "card" | "static">(
+    cleanPrimary ? "primary" : "card"
+  );
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    setHasError(false);
-  }, [src]);
+    setStage(cleanPrimary ? "primary" : "card");
+  }, [cleanPrimary]);
 
-  const validSrc = isValidImageUrl(src) ? src.trim() : null;
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth === 0) {
+      setStage((prev) => (prev === "primary" ? "card" : "static"));
+    }
+  }, [stage, cleanPrimary]);
 
-  if (!validSrc || hasError) {
-    return (
-      <div
-        role="img"
-        aria-label={alt || "Nexativa News"}
-        className={`relative overflow-hidden select-none bg-gradient-to-br from-[#0d1924] via-[#102430] to-[#0a1017] flex flex-col items-center justify-center text-center ${className}`}
-      >
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_25%_20%,rgba(229,178,66,0.35),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(56,189,248,0.22),transparent_55%)]"
-        />
-        <div className="relative z-10 flex flex-col items-center justify-center gap-1.5 px-3">
-          <div
-            className={`rounded-xl bg-[#e5b242]/15 border border-[#e5b242]/35 flex items-center justify-center text-[#e5b242] shadow-sm ${
-              compact ? "w-8 h-8" : "w-11 h-11"
-            }`}
-          >
-            <Newspaper className={compact ? "w-4 h-4" : "w-5 h-5"} />
-          </div>
-          {!compact && category && (
-            <span className="px-2.5 py-0.5 rounded-full bg-black/50 border border-amber-400/30 text-[10px] font-bold uppercase tracking-widest text-amber-300">
-              {category}
-            </span>
-          )}
-          <span
-            className={`font-serif font-black tracking-[0.18em] text-white/80 uppercase ${
-              compact ? "text-[8px]" : "text-[11px]"
-            }`}
-          >
-            NEXATIVA NEWS
-          </span>
-        </div>
-      </div>
-    );
-  }
+  const activeSrc =
+    stage === "primary" && cleanPrimary
+      ? cleanPrimary
+      : stage === "card"
+        ? dynamicFallback
+        : staticFallback;
 
   return (
-    <div className={`relative overflow-hidden ${className}`}>
+    <div className={`relative overflow-hidden bg-[#0b151e] ${className}`}>
       <img
-        src={validSrc}
+        ref={imgRef}
+        src={activeSrc}
         alt={alt}
         loading="lazy"
         referrerPolicy="no-referrer"
-        onError={() => setHasError(true)}
+        onError={() => {
+          setStage((prev) => {
+            if (prev === "primary") return "card";
+            if (prev === "card") return "static";
+            return prev;
+          });
+        }}
         className={`object-cover ${imgClassName}`}
       />
     </div>

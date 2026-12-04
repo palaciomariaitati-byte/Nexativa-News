@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
+import SafeNewsImage from "@/components/SafeNewsImage";
 import { ChevronLeft, ExternalLink } from "lucide-react";
 import { Sponsor } from "@/lib/types";
 
@@ -111,11 +112,13 @@ export default async function NewsArticlePage({ params }: PageProps) {
                 className="absolute inset-0 w-full h-full bg-center bg-cover blur-3xl opacity-50 scale-110"
                 style={{ backgroundImage: `url(${actualImageUrl})` }}
               />
-              {/* Capa 2: Imagen Original Completa al Frente sin recortes */}
-              <img
+              {/* Capa 2: Imagen Original Completa al Frente con fallback editorial automático */}
+              <SafeNewsImage
                 src={actualImageUrl}
                 alt={article.title}
-                className="w-full h-full object-contain drop-shadow-2xl"
+                category={article.category}
+                className="w-full h-full"
+                imgClassName="w-full h-full object-contain drop-shadow-2xl"
               />
             </>
           ) : (
