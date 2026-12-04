@@ -684,48 +684,33 @@ export default function VideoSection() {
         <div className={`transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] bg-black border border-white/10 rounded-xl overflow-hidden ${floatingClasses}`}>
 
           {!isFloating && (
-            <div className="bg-black/75 border-b border-white/10 px-3.5 py-2.5 sm:px-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-brand-accent)] flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                  📺 Video TV & Streaming • Nexativa 24/7
+            <div className="bg-black/80 border-b border-white/10 px-3 py-2 sm:px-4 space-y-2">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[var(--color-brand-accent)] flex items-center gap-1.5 truncate min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0" />
+                  <span className="truncate">Video TV & Streaming • Nexativa 24/7</span>
                 </span>
-                <div className="flex items-center gap-1.5">
-                  {hasExternalLive && currentTvSlot && (
-                    <button
-                      type="button"
-                      onClick={() => setPreferExternalLive((v) => !v)}
-                      className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-200 hover:bg-white/20 transition cursor-pointer"
-                    >
-                      {preferExternalLive ? "📺 Volver a TV 24/7" : "🔴 Ver Vivo Externo"}
-                    </button>
-                  )}
-                  {usePlaylistMode && (
-                    <button
-                      type="button"
-                      onClick={handleToggleTvAudio}
-                      className={`rounded-md border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                        tvMuted
-                          ? "border-amber-400/50 bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
-                          : "border-emerald-400/50 bg-emerald-500/25 text-emerald-200 hover:bg-emerald-500/35"
-                      }`}
-                    >
-                      <span>{tvMuted ? "🔇 Activar Audio" : "🔊 Silenciar Audio"}</span>
-                    </button>
-                  )}
-                </div>
+                {hasExternalLive && currentTvSlot && (
+                  <button
+                    type="button"
+                    onClick={() => setPreferExternalLive((v) => !v)}
+                    className="shrink-0 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-200 hover:bg-white/20 transition cursor-pointer"
+                  >
+                    {preferExternalLive ? "TV 24/7" : "Vivo Ext."}
+                  </button>
+                )}
               </div>
 
-              {/* Botones rápidos de cola TV: Spot 20s · Mega 98.3 (YT) · Nora 24h · Siguiente */}
+              {/* Carrusel compacto en una sola fila: Spot 20s · Mega 98.3 · Flash · Audio · Siguiente · Pantalla */}
               {!preferExternalLive && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
                   <button
                     type="button"
                     onClick={() => handleSelectTvSource("spot")}
-                    className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                    className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                       currentTvSlot?.type === "spot"
                         ? "border-[#e5b242] bg-[#e5b242] text-black shadow"
-                        : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                        : "border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
                     }`}
                   >
                     Spot 20s
@@ -733,13 +718,13 @@ export default function VideoSection() {
                   <button
                     type="button"
                     onClick={() => handleSelectTvSource("youtube")}
-                    className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                    className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                       currentTvSlot?.type === "youtube"
                         ? "border-red-500 bg-red-600 text-white shadow"
-                        : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                        : "border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
                     }`}
                   >
-                    Mega 98.3 (YT)
+                    Mega 98.3
                   </button>
                   {activeNewsItems.length > 0 ? (
                     activeNewsItems.map((item) => {
@@ -750,13 +735,13 @@ export default function VideoSection() {
                           type="button"
                           onClick={() => handleSelectTvSource("nora24h", item.id)}
                           title={`Flash Informativo TV: ${item.title}`}
-                          className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer max-w-[190px] truncate ${
+                          className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                             isSelected
                               ? "border-emerald-400 bg-emerald-500 text-black shadow"
-                              : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                              : "border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
                           }`}
                         >
-                          🎬 {item.title}
+                          {item.title}
                         </button>
                       );
                     })
@@ -764,22 +749,47 @@ export default function VideoSection() {
                     <button
                       type="button"
                       onClick={() => handleSelectTvSource("nora24h")}
-                      className={`rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                      className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                         currentTvSlot?.type === "news"
                           ? "border-emerald-400 bg-emerald-500 text-black shadow"
-                          : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/15"
+                          : "border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
                       }`}
                     >
                       Nora 24h
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={handleNextTvSlot}
-                    className="ml-auto rounded-md border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-400/20 transition cursor-pointer"
-                  >
-                    Siguiente ▶
-                  </button>
+                  {usePlaylistMode && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleToggleTvAudio}
+                        title={tvMuted ? "Activar audio" : "Silenciar audio"}
+                        className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                          tvMuted
+                            ? "border-amber-400/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
+                            : "border-emerald-400/50 bg-emerald-500/25 text-emerald-200 hover:bg-emerald-500/35"
+                        }`}
+                      >
+                        {tvMuted ? "🔇 Audio" : "🔊 Audio"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextTvSlot}
+                        title="Siguiente fuente en cola"
+                        className="shrink-0 rounded-lg border border-amber-400/35 bg-amber-400/10 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-400/20 transition cursor-pointer"
+                      >
+                        Siguiente ▶
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleTvFullscreen()}
+                        title={isTvFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                        className="shrink-0 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-white/15 transition cursor-pointer"
+                      >
+                        {isTvFullscreen ? "🗗 Salir" : "⛶ Pantalla"}
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -850,73 +860,6 @@ export default function VideoSection() {
                       className="w-full h-full object-cover"
                     />
                   )}
-
-                  {/* Zócalo TV Sutil + Controles discretos en esquina inferior */}
-                  <div className="pointer-events-none absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-3 py-2 sm:px-4 sm:py-2.5 border-t border-white/10 flex items-end justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                            currentTvSlot.type === "youtube"
-                              ? "bg-red-600 text-white"
-                              : currentTvSlot.type === "news"
-                                ? "bg-emerald-500 text-black"
-                                : "bg-[#e5b242] text-black"
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              currentTvSlot.type === "spot" ? "bg-black" : "bg-white animate-ping"
-                            }`}
-                          />
-                          {currentTvSlot.type === "youtube"
-                            ? "MEGA 98.3 (YT) • EN VIVO"
-                            : currentTvSlot.type === "news"
-                              ? `NORA PERIODISTA • ${currentTvSlot.category.toUpperCase()}`
-                              : "SPOT OFICIAL • NEXATIVA & NORA IA 24/7"}
-                        </span>
-                        {currentTvSlot.expiresAt && (
-                          <span className="rounded bg-black/70 border border-white/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                            Vigencia: {formatRemainingCountdown(currentTvSlot.expiresAt, nowTickMs)}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] sm:text-xs font-semibold text-white/95 truncate drop-shadow">
-                        {currentTvSlot.title}
-                      </p>
-                    </div>
-
-                    <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={handleToggleTvAudio}
-                        title={tvMuted ? "Activar audio" : "Silenciar audio"}
-                        className={`rounded-md border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition cursor-pointer ${
-                          tvMuted
-                            ? "border-amber-400/50 bg-black/70 text-amber-200 hover:bg-black/90"
-                            : "border-emerald-400/50 bg-emerald-950/80 text-emerald-200 hover:bg-emerald-900/90"
-                        }`}
-                      >
-                        {tvMuted ? "🔇 Audio" : "🔊 Silenciar"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleNextTvSlot}
-                        title="Siguiente fuente en cola"
-                        className="rounded-md border border-white/25 bg-black/70 px-2 py-1 text-[10px] font-bold text-white/90 backdrop-blur-md hover:bg-black/90 transition cursor-pointer"
-                      >
-                        Siguiente ▶
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleTvFullscreen()}
-                        title={isTvFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-                        className="rounded-md border border-white/25 bg-black/70 px-2 py-1 text-[10px] font-bold text-white/90 backdrop-blur-md hover:bg-black/90 transition cursor-pointer"
-                      >
-                        {isTvFullscreen ? "🗗 Salir" : "⛶ Pantalla"}
-                      </button>
-                    </div>
-                  </div>
                 </div>
               ) : mode === "tv" && ytEmbed ? (
                 <iframe
@@ -1006,6 +949,26 @@ export default function VideoSection() {
                 </div>
               )}
             </div>
+
+            {/* Zócalo fino debajo del video en una sola línea (sin tapar la imagen) */}
+            {!isFloating && usePlaylistMode && currentTvSlot && (
+              <div className="px-3 py-1.5 bg-stone-950/90 border-t border-white/10 text-[11px] flex items-center justify-between gap-2 min-w-0">
+                <span className="truncate text-slate-300">
+                  <strong className="text-white">{currentTvSlot.title}</strong>
+                  {" • "}
+                  {currentTvSlot.type === "news"
+                    ? `Nora Periodista • ${currentTvSlot.category}`
+                    : currentTvSlot.type === "youtube"
+                      ? "Mega 98.3 • En Vivo"
+                      : "Spot Oficial • Nexativa & Nora IA 24/7"}
+                </span>
+                <span className="shrink-0 font-mono text-[10px] text-emerald-300/90">
+                  {currentTvSlot.expiresAt
+                    ? `Expira en ${Math.max(1, Math.floor(Math.max(0, Date.parse(currentTvSlot.expiresAt) - nowTickMs) / 3_600_000))}h`
+                    : "Rotación 30m"}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       ) : (
