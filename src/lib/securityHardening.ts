@@ -1,7 +1,6 @@
 import dns from "node:dns/promises";
 import net from "node:net";
 import { NextResponse } from "next/server";
-import { getStaffRole } from "@/app/admin/actions";
 
 const rateBuckets = new Map<string, number[]>();
 
@@ -160,6 +159,7 @@ export async function assertAdminOrInternalAuth(req: Request): Promise<NextRespo
     return null;
   }
 
+  const { getStaffRole } = await import("@/app/admin/actions");
   const staffRole = await getStaffRole().catch(() => null);
   if (staffRole === "admin" || staffRole === "editor" || staffRole === "staff") {
     return null;
