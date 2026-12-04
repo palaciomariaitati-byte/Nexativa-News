@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Article, NewsCategory } from "@/lib/types";
 import { NEWS_TAB_LABELS } from "@/lib/types";
+import SafeNewsImage from "@/components/SafeNewsImage";
 
 // ----------------------------------------------------------------
 // Helper sanitize text
@@ -184,18 +185,14 @@ export default function NewsTabs({
 
                 const content = (
                   <div className="flex gap-4 items-start group">
-                    {article.image_url && (
-                      <img 
-                        src={article.image_url} 
-                        alt="" 
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          target.onerror = null;
-                          target.src = 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80';
-                        }}
-                        className="w-24 h-24 sm:w-32 sm:h-28 object-cover rounded-xl border border-white/10 shrink-0 group-hover:scale-105 transition-transform duration-300" 
-                      />
-                    )}
+                    <SafeNewsImage
+                      src={article.image_url}
+                      alt={article.title}
+                      category={activeTab}
+                      compact={true}
+                      className="w-24 h-24 sm:w-32 sm:h-28 rounded-xl border border-white/10 shrink-0"
+                      imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
                     <div className="flex-1">
                       <h4 className="font-bold text-sm sm:text-base text-gray-100 group-hover:text-[var(--color-brand-accent)] transition-colors leading-snug">
                         {article.title}

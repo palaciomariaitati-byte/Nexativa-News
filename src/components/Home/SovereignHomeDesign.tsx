@@ -40,6 +40,7 @@ import NewsTabs from '@/components/NewsTabs/NewsTabs';
 import SponsorsMarquee from '@/components/SponsorsMarquee';
 import VideoSection from '@/components/VideoSection';
 import NexoraInstitutionalFooter from '@/components/Footer/NexoraInstitutionalFooter';
+import SafeNewsImage from '@/components/SafeNewsImage';
 
 // ==========================================
 // MOCK DATA CONTRACTS & INTERFACES
@@ -284,6 +285,7 @@ interface SovereignHomeDesignProps {
   products?: Product[];
   properties?: VerifiedProperty[];
   stores?: any[];
+  hasTopSwitcherBar?: boolean;
 }
 
 export default function SovereignHomeDesign({
@@ -293,6 +295,7 @@ export default function SovereignHomeDesign({
   products = [],
   properties = [],
   stores = [],
+  hasTopSwitcherBar = false,
 }: SovereignHomeDesignProps) {
   const [darkMode, setDarkMode] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
@@ -734,7 +737,7 @@ export default function SovereignHomeDesign({
 
       {/* 2. PRIMARY NAVBAR & MASTHEAD (CON ACCESO DIRECTO A TODOS LOS PORTALES) */}
       <nav
-        className={`sticky top-0 z-40 backdrop-blur-md border-b transition-colors ${
+        className={`sticky ${hasTopSwitcherBar ? 'top-11' : 'top-0'} z-40 backdrop-blur-md border-b transition-colors ${
           darkMode ? 'bg-[#0a0e14]/95 border-[#1e2633]' : 'bg-white/95 border-slate-200 shadow-sm'
         }`}
       >
@@ -1100,12 +1103,14 @@ export default function SovereignHomeDesign({
 
               {/* Main Photo Banner */}
               <Link href={mainArticle.href} className="block relative rounded-xl overflow-hidden group">
-                <img
+                <SafeNewsImage
                   src={mainArticle.imageUrl}
                   alt={mainArticle.headline}
-                  className="w-full h-80 sm:h-96 object-cover object-center group-hover:scale-105 transition duration-700"
+                  category={mainArticle.badge}
+                  className="w-full h-80 sm:h-96"
+                  imgClassName="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
                 <div className="absolute bottom-3 left-4 right-4 text-xs text-gray-300 backdrop-blur-md bg-black/40 px-3 py-2 rounded-lg border border-white/10">
                   <span className="font-semibold text-amber-400">DOC. REF #NX-2026: </span> {mainArticle.imageCaption}
                 </div>
@@ -1124,10 +1129,13 @@ export default function SovereignHomeDesign({
                   <div>
                     <div className="relative h-32 rounded-lg overflow-hidden mb-3 group">
                       <Link href={sec.href} className="block w-full h-full">
-                        <img
+                        <SafeNewsImage
                           src={sec.imageUrl}
                           alt={sec.title}
-                          className="w-full h-full object-cover group-hover:scale-110 transition duration-500"
+                          category={sec.category}
+                          compact={true}
+                          className="w-full h-full"
+                          imgClassName="w-full h-full object-cover group-hover:scale-110 transition duration-500"
                         />
                       </Link>
                       <Link

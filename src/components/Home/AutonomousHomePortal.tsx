@@ -179,15 +179,15 @@ export default function AutonomousHomePortal({
   if (viewMode === "classic") {
     return (
       <div className="relative">
-        <div className="sticky top-0 z-50 bg-[#0b1416]/90 backdrop-blur-md border-b border-amber-500/30 px-4 py-2 flex items-center justify-between text-xs">
-          <span className="text-amber-300 font-bold flex items-center gap-2">
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Modo Portal Clásico</span>
+        <div className="sticky top-0 z-50 h-11 min-h-[44px] bg-[#0b1416]/95 backdrop-blur-md border-b border-amber-500/30 px-4 flex items-center justify-between text-xs shadow-sm">
+          <span className="text-amber-300 font-bold flex items-center gap-2 truncate">
+            <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Modo Portal Clásico</span>
           </span>
           <button
             type="button"
             onClick={() => setViewMode("autonomous")}
-            className="px-3.5 py-1.5 rounded-full bg-[#e5b242] hover:bg-amber-400 text-slate-950 font-black uppercase tracking-wider text-[11px] flex items-center gap-1.5 transition cursor-pointer shadow"
+            className="px-3.5 py-1.5 rounded-full bg-[#e5b242] hover:bg-amber-400 text-slate-950 font-black uppercase tracking-wider text-[11px] flex items-center gap-1.5 transition cursor-pointer shadow shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Volver a Vista Autónoma Nora</span>
@@ -201,6 +201,7 @@ export default function AutonomousHomePortal({
           products={products}
           properties={properties}
           stores={stores}
+          hasTopSwitcherBar={true}
         />
       </div>
     );
