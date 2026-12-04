@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,12 +12,15 @@ import {
   Megaphone,
   MessageCircle,
   Newspaper,
+  Pause,
+  Play,
   PlusCircle,
   Radio,
   Send,
   Sparkles,
   Store,
   Tv,
+  Volume2,
 } from "lucide-react";
 import type { Article, Product, Sponsor } from "@/lib/types";
 import type { VerifiedProperty } from "@/lib/supabase/serverQueries";
@@ -35,6 +38,33 @@ import NexoraInstitutionalFooter from "@/components/Footer/NexoraInstitutionalFo
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const DEFAULT_CADENA4_RADIO_URL = "https://ohradio.cc/cp/widgets/player/dj/?p=9402";
+
+function resolveFmStreamUrl(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "https://ohradio.cc/9402/stream";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.hostname.includes("ohradio.cc")) {
+      const portParam = parsed.searchParams.get("p");
+      if (portParam && /^\d+$/.test(portParam)) {
+        return `https://ohradio.cc/${portParam}/stream`;
+      }
+      if (parsed.pathname.includes("/stream")) {
+        return trimmed;
+      }
+    }
+  } catch {
+    // URL inválida o relativa: seguimos con fallback por extensión
+  }
+  if (
+    /\.(mp3|aac|ogg|m3u8)(\?|$)/i.test(trimmed) ||
+    trimmed.includes("/stream") ||
+    trimmed.includes("/listen")
+  ) {
+    return trimmed;
+  }
+  return null;
+}
 
 interface AutonomousHomePortalProps {
   postales: PostalScene[];
@@ -69,19 +99,72 @@ export default function AutonomousHomePortal({
   const [sceneIndex, setSceneIndex] = useState(0);
   const [radioWidgetUrl, setRadioWidgetUrl] = useState<string>(DEFAULT_CADENA4_RADIO_URL);
   const [radioPausedByTv, setRadioPausedByTv] = useState(false);
+  const [radioPlaying, setRadioPlaying] = useState(false);
+  const [radioBuffering, setRadioBuffering] = useState(false);
+  const radioAudioRef = useRef<HTMLAudioElement | null>(null);
+  const directFmStreamUrl = resolveFmStreamUrl(radioWidgetUrl);
+
+  const stopFmAudio = useCallback(() => {
+    const audio = radioAudioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    setRadioPlaying(false);
+    setRadioBuffering(false);
+  }, []);
+
+  const handleToggleFmRadio = useCallback(async () => {
+    if (radioPlaying || radioBuffering) {
+      stopFmAudio();
+      setRadioPausedByTv(false);
+      return;
+    }
+
+    setRadioPausedByTv(false);
+    window.dispatchEvent(new CustomEvent("nexativa-media-play", { detail: { source: "radio" } }));
+
+    if (!directFmStreamUrl) {
+      setRadioPlaying(true);
+      setRadioBuffering(false);
+      return;
+    }
+
+    const audio = radioAudioRef.current;
+    if (!audio) return;
+
+    setRadioBuffering(true);
+    try {
+      const cacheBust = directFmStreamUrl.includes("?")
+        ? `&nocache=${Date.now()}`
+        : `?nocache=${Date.now()}`;
+      audio.src = `${directFmStreamUrl}${cacheBust}`;
+      await audio.play();
+      setRadioPlaying(true);
+    } catch {
+      stopFmAudio();
+    } finally {
+      setRadioBuffering(false);
+    }
+  }, [directFmStreamUrl, radioBuffering, radioPlaying, stopFmAudio]);
 
   useEffect(() => {
     const handleMediaConflict = (e: Event) => {
       const detail = (e as CustomEvent)?.detail;
       if (detail?.source === "tv") {
+        stopFmAudio();
         setRadioPausedByTv(true);
       } else if (detail?.source === "radio") {
         setRadioPausedByTv(false);
       }
     };
     window.addEventListener("nexativa-media-play", handleMediaConflict);
-    return () => window.removeEventListener("nexativa-media-play", handleMediaConflict);
-  }, []);
+    return () => {
+      window.removeEventListener("nexativa-media-play", handleMediaConflict);
+      stopFmAudio();
+    };
+  }, [stopFmAudio]);
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -190,43 +273,40 @@ export default function AutonomousHomePortal({
     router.push(action.href);
   };
 
-  // MODO PORTAL CLÁSICO (con botón superior para volver a Vista Autónoma Nora)
-  if (viewMode === "classic") {
-    return (
-      <div className="relative">
-        <div className="sticky top-0 z-50 h-11 min-h-[44px] bg-[#0b1416]/95 backdrop-blur-md border-b border-amber-500/30 px-4 flex items-center justify-between text-xs shadow-sm">
-          <span className="text-amber-300 font-bold flex items-center gap-2 truncate">
-            <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Modo Portal Clásico</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setViewMode("autonomous")}
-            className="px-3.5 py-1.5 rounded-full bg-[#e5b242] hover:bg-amber-400 text-slate-950 font-black uppercase tracking-wider text-[11px] flex items-center gap-1.5 transition cursor-pointer shadow shrink-0"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Volver a Vista Autónoma Nora</span>
-          </button>
-        </div>
-
-        <SovereignHomeDesign
-          initialArticles={initialArticles}
-          sponsors={sponsors}
-          newsFlashes={newsFlashes}
-          products={products}
-          properties={properties}
-          stores={stores}
-          hasTopSwitcherBar={true}
-        />
-      </div>
-    );
-  }
-
   const activeScene = postales[sceneIndex] || postales[0];
   const latestFlash = newsFlashes[0];
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden text-white">
+    <>
+      {viewMode === "classic" ? (
+        <div className="relative">
+          <div className="sticky top-0 z-50 h-11 min-h-[44px] bg-[#0b1416]/95 backdrop-blur-md border-b border-amber-500/30 px-4 flex items-center justify-between text-xs shadow-sm">
+            <span className="text-amber-300 font-bold flex items-center gap-2 truncate">
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Modo Portal Clásico</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setViewMode("autonomous")}
+              className="px-3.5 py-1.5 rounded-full bg-[#e5b242] hover:bg-amber-400 text-slate-950 font-black uppercase tracking-wider text-[11px] flex items-center gap-1.5 transition cursor-pointer shadow shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Volver a Vista Autónoma Nora</span>
+            </button>
+          </div>
+
+          <SovereignHomeDesign
+            initialArticles={initialArticles}
+            sponsors={sponsors}
+            newsFlashes={newsFlashes}
+            products={products}
+            properties={properties}
+            stores={stores}
+            hasTopSwitcherBar={true}
+          />
+        </div>
+      ) : (
+        <div className="relative min-h-screen w-full overflow-x-hidden text-white">
       {/* Fondo fotográfico inteligente con crossfade suave */}
       <div className="fixed inset-0 -z-20 overflow-hidden bg-[#0b1416]">
         {postales.map((scene, idx) => (
@@ -688,36 +768,61 @@ export default function AutonomousHomePortal({
             </span>
           </div>
 
-          {/* Player Oficial Radio FM Cadena 4 */}
+          {/* Player Oficial Radio FM Cadena 4 (cero scroll interno + botón maestro accesible) */}
           <div className="rounded-2xl border border-amber-400/25 bg-[#0b1416]/75 p-3 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
               <span className="font-bold text-amber-300 flex items-center gap-1.5">
-                <Radio className="w-3.5 h-3.5 text-emerald-400" />
+                <Radio className={`w-4 h-4 shrink-0 ${radioPlaying ? "text-emerald-400 animate-pulse" : "text-amber-300"}`} />
                 <span>Radio FM Cadena 4 — Señal Oficial En Vivo</span>
               </span>
-              <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
-                Audio continuo al navegar
-              </span>
+              <button
+                type="button"
+                onClick={() => void handleToggleFmRadio()}
+                className={`min-h-[44px] px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition cursor-pointer shadow shrink-0 ${
+                  radioPlaying || radioBuffering
+                    ? "bg-rose-500/90 hover:bg-rose-400 text-white"
+                    : "bg-[#e5b242] hover:bg-amber-300 text-slate-950"
+                }`}
+              >
+                {radioPlaying || radioBuffering ? (
+                  <>
+                    <Pause className="w-4 h-4 shrink-0" />
+                    <span>{radioBuffering ? "Conectando..." : "Pausar FM"}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4 shrink-0 fill-current" />
+                    <span>Escuchar FM</span>
+                  </>
+                )}
+              </button>
             </div>
-            {radioPausedByTv ? (
-              <div className="w-full h-[110px] rounded-xl border border-amber-400/20 bg-black/50 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 text-xs text-slate-300">
-                <span>Radio pausada suavemente mientras escuchás TV En Vivo.</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRadioPausedByTv(false);
-                    window.dispatchEvent(new CustomEvent("nexativa-media-play", { detail: { source: "radio" } }));
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#e5b242] text-black font-bold text-xs hover:brightness-110 transition cursor-pointer shrink-0"
-                >
-                  Reanudar Radio FM
-                </button>
+            {directFmStreamUrl || radioPausedByTv || !radioPlaying ? (
+              <div className="w-full min-h-[64px] rounded-xl border border-white/10 bg-black/50 flex items-center justify-between gap-3 px-4 py-3 text-xs text-slate-300">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Volume2 className={`w-4 h-4 shrink-0 ${radioPlaying ? "text-emerald-400" : "text-slate-500"}`} />
+                  <span className="truncate">
+                    {radioPausedByTv
+                      ? "Radio pausada automáticamente mientras escuchás TV En Vivo."
+                      : radioBuffering
+                      ? "Conectando transmisión en vivo de FM Cadena 4..."
+                      : radioPlaying
+                      ? "FM Cadena 4 en vivo • Audio continuo al navegar"
+                      : "Señal FM Cadena 4 lista • Tocá Escuchar FM para reproducir en un toque."}
+                  </span>
+                </div>
+                {radioPlaying && (
+                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+                    Al Aire
+                  </span>
+                )}
               </div>
             ) : (
               <iframe
                 src={radioWidgetUrl}
                 title="Radio FM Cadena 4 En Vivo"
-                className="w-full h-[110px] rounded-xl border border-white/10 bg-black/40"
+                scrolling="no"
+                className="w-full h-[110px] overflow-hidden rounded-xl border border-white/10 bg-black/40"
                 allow="autoplay"
               />
             )}
@@ -734,5 +839,39 @@ export default function AutonomousHomePortal({
         <NexoraInstitutionalFooter glass />
       </div>
     </div>
+      )}
+
+      <audio ref={radioAudioRef} preload="none" onError={stopFmAudio} className="hidden" />
+
+      {/* Botón fijo inferior izquierdo accesible en un toque (Vista Autónoma y Clásica) */}
+      <div className="fixed bottom-4 left-4 z-40">
+        <button
+          type="button"
+          onClick={() => void handleToggleFmRadio()}
+          aria-label={radioPlaying || radioBuffering ? "Pausar FM Cadena 4" : "Escuchar FM Cadena 4"}
+          className={`min-h-[44px] px-4 py-2.5 rounded-full border shadow-2xl backdrop-blur-md flex items-center gap-2 text-xs font-black tracking-wide transition cursor-pointer ${
+            radioPlaying || radioBuffering
+              ? "bg-emerald-500 text-slate-950 border-emerald-300 hover:bg-emerald-400"
+              : "bg-[#0b1416]/95 text-amber-300 border-amber-400/50 hover:bg-[#132226]"
+          }`}
+        >
+          {radioPlaying || radioBuffering ? (
+            <Pause className="w-4 h-4 shrink-0" />
+          ) : (
+            <Play className="w-4 h-4 shrink-0 fill-current" />
+          )}
+          <span>
+            {radioBuffering
+              ? "Conectando FM..."
+              : radioPlaying
+              ? "Pausar FM"
+              : "Escuchar FM"}
+          </span>
+          <span className="hidden sm:inline text-[10px] font-semibold opacity-80">
+            • Cadena 4
+          </span>
+        </button>
+      </div>
+    </>
   );
 }

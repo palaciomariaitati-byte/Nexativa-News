@@ -669,7 +669,7 @@ export default function VideoSection() {
   }
 
   const floatingClasses = isFloating
-    ? "fixed bottom-20 left-4 w-[200px] sm:bottom-6 sm:left-6 sm:w-[300px] z-[60] shadow-2xl ring-1 ring-white/20 opacity-95 hover:opacity-100 scale-100 translate-y-0"
+    ? "fixed bottom-20 left-4 w-[210px] sm:bottom-20 sm:left-4 sm:w-[300px] z-[60] shadow-2xl ring-1 ring-white/20 opacity-95 hover:opacity-100 scale-100 translate-y-0"
     : "relative w-full max-w-2xl mx-auto z-10 shadow-xl opacity-100 scale-100 translate-y-0";
 
   return (
@@ -796,20 +796,26 @@ export default function VideoSection() {
           )}
 
           {isFloating && (
-            <button
-              onClick={() => setShowVideo(false)}
-              className="absolute top-1 right-1 text-white hover:text-white bg-black/80 rounded-full w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center z-50 backdrop-blur-sm border border-white/20 shadow-lg text-xs"
-              title="Cerrar reproductor"
-            >
-              ✖
-            </button>
+            <div className="flex items-center justify-between px-2.5 py-1 bg-stone-950/95 border-b border-white/10 text-[10px] text-slate-300">
+              <span className="font-bold uppercase tracking-wider truncate text-[#e5b242]">
+                TV En Vivo
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowVideo(false)}
+                className="text-white hover:text-amber-300 bg-white/10 rounded-full w-6 h-6 flex items-center justify-center border border-white/15 text-[11px] shrink-0 cursor-pointer"
+                title="Cerrar reproductor"
+              >
+                ✖
+              </button>
+            </div>
           )}
 
           <div className="flex flex-col relative group">
 
-            {/* MARQUESINA INFORMATIVA SI HAY PAUTA PUBLICITARIA EN CURSO */}
+            {/* MARQUESINA INFORMATIVA FUERA DEL VIDEO SI HAY PAUTA PUBLICITARIA EN CURSO */}
             {isAdPlaying && (
-              <div className="absolute top-0 left-0 w-full p-3 bg-gradient-to-r from-amber-600 via-amber-500 to-black z-50 flex items-center justify-between shadow-lg border-b border-amber-400/40 animate-fadeIn">
+              <div className="w-full px-3 py-2 bg-gradient-to-r from-amber-600 via-amber-500 to-black flex items-center justify-between border-b border-amber-400/40">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
                   <span className="text-black font-black text-xs uppercase tracking-widest">
@@ -972,7 +978,7 @@ export default function VideoSection() {
           </div>
         </div>
       ) : (
-        <div className={`flex flex-col items-center justify-center p-2 sm:p-3 bg-black/80 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${isFloating ? 'fixed bottom-20 left-4 sm:bottom-6 sm:left-6 w-auto z-[60]' : 'w-full max-w-2xl mx-auto'}`}>
+        <div className={`flex flex-col items-center justify-center p-2 sm:p-3 bg-black/80 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${isFloating ? 'fixed bottom-20 left-4 w-auto z-[60]' : 'w-full max-w-2xl mx-auto'}`}>
           <p className="text-gray-400 text-[10px] mb-1.5 hidden md:block">Transmisión minimizada</p>
           <button
             onClick={() => setShowVideo(true)}
