@@ -55,7 +55,7 @@ function getTwitchEmbedUrl(url: string): string | null {
     if (parts[0]) {
       return `https://player.twitch.tv/?channel=${encodeURIComponent(parts[0])}&${parents}&autoplay=false`;
     }
-  } catch {}
+  } catch { }
   return null;
 }
 
@@ -71,8 +71,8 @@ export default function VideoSection() {
   const [loading, setLoading] = useState(true);
   const [isFloating, setIsFloating] = useState(false);
   const [mode, setMode] = useState<"tv" | "radio">("tv");
-  const [radioUrl, setRadioUrl] = useState<string | null>(null);
-  const [radioName, setRadioName] = useState<string>("Radio en Vivo");
+  const [radioUrl, setRadioUrl] = useState<string | null>("https://ohradio.cc/cp/widgets/player/dj/?p=9402");
+  const [radioName, setRadioName] = useState<string>("Cadena 4 • FM En Vivo");
   const [radioLogo, setRadioLogo] = useState<string | null>(null);
   const [isRadioPlaying, setIsRadioPlaying] = useState(false);
   const [isRadioBuffering, setIsRadioBuffering] = useState(false);
@@ -142,8 +142,8 @@ export default function VideoSection() {
           }
 
           const lowerUrl = actualUrl.toLowerCase();
-          if (lowerUrl.includes("pistarincon") || 
-              lowerUrl.includes("xn--pistarinconsoado")) {
+          if (lowerUrl.includes("pistarincon") ||
+            lowerUrl.includes("xn--pistarinconsoado")) {
             actualUrl = "https://miestacion.turadioonline.com.ar/8180/stream";
           }
           actualUrl = actualUrl.replace("http://", "https://");
@@ -362,30 +362,30 @@ export default function VideoSection() {
   const ytEmbed = activeVideo?.video_url ? getYouTubeEmbedUrl(activeVideo.video_url) : null;
   const twitchEmbed = activeVideo?.video_url ? getTwitchEmbedUrl(activeVideo.video_url) : null;
 
-  const floatingClasses = isFloating 
-    ? "fixed bottom-20 left-4 w-[200px] sm:bottom-6 sm:left-6 sm:w-[300px] z-[60] shadow-2xl ring-1 ring-white/20 opacity-95 hover:opacity-100 scale-100 translate-y-0" 
+  const floatingClasses = isFloating
+    ? "fixed bottom-20 left-4 w-[200px] sm:bottom-6 sm:left-6 sm:w-[300px] z-[60] shadow-2xl ring-1 ring-white/20 opacity-95 hover:opacity-100 scale-100 translate-y-0"
     : "relative w-full max-w-2xl mx-auto z-10 shadow-xl opacity-100 scale-100 translate-y-0";
 
   return (
     <div className="relative w-full max-w-2xl mx-auto">
       <div ref={placeholderRef} className="w-full h-px absolute -top-20" />
-      
+
       {isFloating && showVideo && (
         <div className="w-full aspect-video rounded-xl bg-white/5 animate-pulse" />
       )}
 
       {showVideo ? (
         <div className={`transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] bg-black border border-white/10 rounded-xl overflow-hidden ${floatingClasses}`}>
-          
+
           {!isFloating && (
             <div className="flex bg-black/50 border-b border-white/10">
-              <button 
+              <button
                 onClick={() => setMode("tv")}
                 className={`flex-1 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer ${mode === "tv" ? "text-[var(--color-brand-accent)] border-b-2 border-[var(--color-brand-accent)] bg-white/5" : "text-white/50 hover:text-white/80"}`}
               >
                 📺 Video TV / Streaming
               </button>
-              <button 
+              <button
                 onClick={() => setMode("radio")}
                 className={`flex-1 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer ${mode === "radio" ? "text-[var(--color-brand-accent)] border-b-2 border-[var(--color-brand-accent)] bg-white/5" : "text-white/50 hover:text-white/80"}`}
               >
@@ -405,7 +405,7 @@ export default function VideoSection() {
           )}
 
           <div className="flex flex-col relative group">
-            
+
             {/* MARQUESINA INFORMATIVA SI HAY PAUTA PUBLICITARIA EN CURSO */}
             {isAdPlaying && (
               <div className="absolute top-0 left-0 w-full p-3 bg-gradient-to-r from-amber-600 via-amber-500 to-black z-50 flex items-center justify-between shadow-lg border-b border-amber-400/40 animate-fadeIn">
@@ -422,7 +422,7 @@ export default function VideoSection() {
             )}
 
             <div className={`aspect-video w-full relative ${mode === "radio" ? "bg-gradient-to-br from-indigo-900 to-black" : "bg-black"}`}>
-              
+
               {/* REPRODUCTOR DE PAUTA PUBLICITARIA SOBREPUESTO */}
               {isAdPlaying && currentAdSpot?.video_url ? (
                 <video
@@ -477,11 +477,11 @@ export default function VideoSection() {
                         </div>
                       )}
                     </div>
-                    
+
                     <h3 className="text-xl sm:text-2xl font-bold text-white mb-2 uppercase tracking-widest drop-shadow-lg text-center px-4">
                       {isRadioBuffering ? "Conectando señal..." : isRadioPlaying ? (radioName || "Radio en Vivo") : "Transmisión Pausada"}
                     </h3>
-                    
+
                     {isRadioPlaying && !isRadioBuffering && (
                       <div className="flex items-end gap-1.5 h-6 opacity-80 mb-4">
                         <span className="w-1.5 sm:w-2 bg-[#cf9e6e] animate-[pulse_1s_ease-in-out_infinite]" style={{ height: '30%' }}></span>
@@ -492,7 +492,7 @@ export default function VideoSection() {
                       </div>
                     )}
 
-                    <button 
+                    <button
                       onClick={toggleRadioPlay}
                       className="mt-2 bg-[#cf9e6e] hover:bg-[#ffdca8] text-black rounded-full w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center shadow-[0_0_20px_rgba(207,158,110,0.4)] hover:shadow-[0_0_30px_rgba(255,220,168,0.6)] transition-all transform hover:scale-105"
                       disabled={isRadioBuffering}
@@ -522,7 +522,7 @@ export default function VideoSection() {
       ) : (
         <div className={`flex flex-col items-center justify-center p-2 sm:p-3 bg-black/80 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${isFloating ? 'fixed bottom-20 left-4 sm:bottom-6 sm:left-6 w-auto z-[60]' : 'w-full max-w-2xl mx-auto'}`}>
           <p className="text-gray-400 text-[10px] mb-1.5 hidden md:block">Transmisión minimizada</p>
-          <button 
+          <button
             onClick={() => setShowVideo(true)}
             className="bg-[var(--color-brand-accent)] text-black text-xs sm:text-sm font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg shadow-lg hover:scale-105 transition-transform flex items-center gap-1.5 sm:gap-2"
           >

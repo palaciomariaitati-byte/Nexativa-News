@@ -465,7 +465,7 @@ async function queryOficiosAgent(keywords: string[]): Promise<{
         });
       }
     }
-  } catch {}
+  } catch { }
 
   // 2) Búsquedas laborales (`job_offers`)
   try {
@@ -491,7 +491,7 @@ async function queryOficiosAgent(keywords: string[]): Promise<{
         });
       }
     }
-  } catch {}
+  } catch { }
 
   // 3) Comercios y servicios de la Guía Comercial (`directory_businesses`)
   try {
@@ -518,7 +518,7 @@ async function queryOficiosAgent(keywords: string[]): Promise<{
         });
       }
     }
-  } catch {}
+  } catch { }
 
   return { items: items.slice(0, 4), preferJobs };
 }

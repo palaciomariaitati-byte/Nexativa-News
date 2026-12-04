@@ -5,6 +5,9 @@ import supabaseAdmin from "@/lib/supabase/admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const DEFAULT_CADENA4_RADIO_URL = "https://ohradio.cc/cp/widgets/player/dj/?p=9402";
+const DEFAULT_CADENA4_RADIO_NAME = "Cadena 4 • FM En Vivo";
+
 function detectVideoType(url: string): "youtube" | "twitch" | "custom" {
   const lower = (url || "").toLowerCase();
   if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "youtube";
@@ -19,16 +22,27 @@ export async function GET() {
   }
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from("video_queue")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(20);
+    const [{ data: videos }, { data: settingsRows }] = await Promise.all([
+      supabaseAdmin
+        .from("video_queue")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(20),
+      supabaseAdmin
+        .from("settings")
+        .select("key, value")
+        .in("key", ["radio_url", "radio_name"]),
+    ]);
 
-    if (error) {
-      return NextResponse.json({ ok: true, videos: [] });
-    }
-    return NextResponse.json({ ok: true, videos: data || [] });
+    const radioUrlRow = (settingsRows || []).find((r: any) => r.key === "radio_url");
+    const radioNameRow = (settingsRows || []).find((r: any) => r.key === "radio_name");
+
+    return NextResponse.json({
+      ok: true,
+      videos: videos || [],
+      radioUrl: radioUrlRow?.value || DEFAULT_CADENA4_RADIO_URL,
+      radioName: radioNameRow?.value || DEFAULT_CADENA4_RADIO_NAME,
+    });
   } catch (err: any) {
     return NextResponse.json(
       { ok: false, error: err?.message || "Error cargando videos" },
@@ -88,6 +102,21 @@ export async function POST(req: NextRequest) {
       await supabaseAdmin.from("video_queue").update({ status: "queued" }).eq("status", "playing");
       await supabaseAdmin.from("video_queue").update({ status: "playing" }).eq("id", body.id);
       return NextResponse.json({ ok: true });
+    }
+
+    if (action === "save_radio") {
+      const radioUrl = String(body.radioUrl || body.radio_url || "").trim() || DEFAULT_CADENA4_RADIO_URL;
+      const radioName = String(body.radioName || body.radio_name || "").trim() || DEFAULT_CADENA4_RADIO_NAME;
+
+      await supabaseAdmin.from("settings").upsert(
+        [
+          { key: "radio_url", value: radioUrl },
+          { key: "radio_name", value: radioName },
+        ],
+        { onConflict: "key" }
+      );
+
+      return NextResponse.json({ ok: true, radioUrl, radioName });
     }
 
     if (action === "delete" && body.id) {

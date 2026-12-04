@@ -29,6 +29,9 @@ import type {
 } from "@/lib/nora/soulEngine";
 import SovereignHomeDesign from "@/components/Home/SovereignHomeDesign";
 import VideoSection from "@/components/VideoSection";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+const DEFAULT_CADENA4_RADIO_URL = "https://ohradio.cc/cp/widgets/player/dj/?p=9402";
 
 interface AutonomousHomePortalProps {
   postales: PostalScene[];
@@ -61,6 +64,21 @@ export default function AutonomousHomePortal({
   const router = useRouter();
   const [viewMode, setViewMode] = useState<"autonomous" | "classic">("autonomous");
   const [sceneIndex, setSceneIndex] = useState(0);
+  const [radioWidgetUrl, setRadioWidgetUrl] = useState<string>(DEFAULT_CADENA4_RADIO_URL);
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    supabase
+      .from("settings")
+      .select("value")
+      .eq("key", "radio_url")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.value && data.value.trim()) {
+          setRadioWidgetUrl(data.value.trim());
+        }
+      });
+  }, []);
 
   // Nora SOUL DB Hero Query state
   const [query, setQuery] = useState("");
@@ -573,6 +591,25 @@ export default function AutonomousHomePortal({
               <Radio className="w-3 h-3" />
               <span>Señal Activa</span>
             </span>
+          </div>
+
+          {/* Player Oficial Radio FM Cadena 4 */}
+          <div className="rounded-2xl border border-amber-400/25 bg-[#0b1416]/75 p-3 sm:p-4 space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-amber-300 flex items-center gap-1.5">
+                <Radio className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Radio FM Cadena 4 — Señal Oficial En Vivo</span>
+              </span>
+              <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
+                Audio continuo al navegar
+              </span>
+            </div>
+            <iframe
+              src={radioWidgetUrl}
+              title="Radio FM Cadena 4 En Vivo"
+              className="w-full h-[110px] rounded-xl border border-white/10 bg-black/40"
+              allow="autoplay"
+            />
           </div>
 
           <VideoSection />

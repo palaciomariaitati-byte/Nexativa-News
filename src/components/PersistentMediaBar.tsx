@@ -6,13 +6,15 @@ import { Radio, Tv, Play, Pause, Volume2, X, ChevronUp } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
+const DEFAULT_CADENA4_RADIO_URL = "https://ohradio.cc/cp/widgets/player/dj/?p=9402";
+
 /**
  * Barra discreta y persistente de Radio FM En Vivo & Streaming TV (Cadena 4 • Productora 4).
  * Ubicada en esquina inferior izquierda para no chocar jamás con NoraAgent (esquina inferior derecha).
  */
 export default function PersistentMediaBar() {
   const pathname = usePathname();
-  const [radioUrl, setRadioUrl] = useState<string>("");
+  const [radioUrl, setRadioUrl] = useState<string>(DEFAULT_CADENA4_RADIO_URL);
   const [radioName, setRadioName] = useState<string>("Cadena 4 • FM En Vivo");
   const [liveVideoTitle, setLiveVideoTitle] = useState<string>("");
   const [isPlaying, setIsPlaying] = useState(false);
@@ -95,8 +97,7 @@ export default function PersistentMediaBar() {
   if (isExcluded) return null;
 
   const resolveStreamUrl = (raw: string): string => {
-    let url = (raw || "").trim();
-    if (!url) return "https://miestacion.turadioonline.com.ar/8180/stream";
+    let url = (raw || DEFAULT_CADENA4_RADIO_URL).trim();
     const sonicMatch = url.match(/https?:\/\/([^/]+)\/(?:cp\/)?widgets\/player\/dj\/\?p=([0-9]+)/i);
     if (sonicMatch) {
       url = `https://${sonicMatch[1]}/${sonicMatch[2]}/stream`;

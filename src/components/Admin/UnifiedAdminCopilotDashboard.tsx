@@ -63,11 +63,14 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
   const [counts, setCounts] = useState({ jobProfiles: 0, directoryBusinesses: 0, properties: 0 });
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
-  // Panel 4: Videos En Vivo (YouTube / Twitch / Stream)
+  // Panel 4: Videos En Vivo (YouTube / Twitch / Stream) y Radio FM Cadena 4
   const [liveVideos, setLiveVideos] = useState<Array<{ id: string; title: string; video_url: string; type: string; status: string }>>([]);
   const [videoTitle, setVideoTitle] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [publishingVideo, setPublishingVideo] = useState(false);
+  const [radioStreamUrl, setRadioStreamUrl] = useState("https://ohradio.cc/cp/widgets/player/dj/?p=9402");
+  const [radioStationName, setRadioStationName] = useState("Cadena 4 • FM En Vivo");
+  const [savingRadio, setSavingRadio] = useState(false);
 
   // Panel 5: Worker WA y Grupos
   const workerUrl = (process.env.NEXT_PUBLIC_NORA_WORKER_URL || "").replace(/\/+$/, "");
@@ -135,8 +138,33 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
       if (res.ok) {
         const data = await res.json();
         if (data.ok && Array.isArray(data.videos)) setLiveVideos(data.videos);
+        if (data.radioUrl) setRadioStreamUrl(data.radioUrl);
+        if (data.radioName) setRadioStationName(data.radioName);
       }
     } catch {}
+  };
+
+  const handleSaveRadioSignal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingRadio(true);
+    try {
+      const res = await fetch("/api/admin/streaming", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_radio",
+          radioUrl: radioStreamUrl.trim(),
+          radioName: radioStationName.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setCopilotReply("✅ Señal oficial de Radio FM Cadena 4 guardada en la base de datos.");
+      } else {
+        setCopilotReply(`⚠️ ${data.error || "No se pudo guardar la señal de radio."}`);
+      }
+    } catch {}
+    setSavingRadio(false);
   };
 
   const handlePublishLiveVideo = async (e: React.FormEvent) => {
@@ -601,6 +629,41 @@ export default function UnifiedAdminCopilotDashboard({ role }: { role: string })
             <p className="text-xs text-slate-400">
               Publicá enlaces de YouTube, Twitch o streams en vivo al instante y accedé a redacción, flashes y sponsors.
             </p>
+          </div>
+
+          {/* Configuración Rápida de Señal Radio FM Cadena 4 */}
+          <div className="rounded-2xl border border-amber-500/30 bg-black/35 p-4 sm:p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <Radio className="w-4 h-4 text-[#e5b242]" />
+              <h3 className="font-bold text-sm text-white">
+                Señal Oficial Radio FM Cadena 4 (Editable)
+              </h3>
+            </div>
+            <form onSubmit={handleSaveRadioSignal} className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <input
+                type="text"
+                required
+                value={radioStationName}
+                onChange={(e) => setRadioStationName(e.target.value)}
+                placeholder="Nombre de la emisora"
+                className="md:col-span-4 rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#e5b242]"
+              />
+              <input
+                type="url"
+                required
+                value={radioStreamUrl}
+                onChange={(e) => setRadioStreamUrl(e.target.value)}
+                placeholder="https://ohradio.cc/cp/widgets/player/dj/?p=9402"
+                className="md:col-span-5 rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-[#e5b242]"
+              />
+              <button
+                type="submit"
+                disabled={savingRadio}
+                className="md:col-span-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black text-xs uppercase tracking-wider py-2.5 px-4 transition cursor-pointer"
+              >
+                {savingRadio ? "Guardando..." : "Guardar Señal FM"}
+              </button>
+            </form>
           </div>
 
           {/* Publicador Rápido de Videos YouTube / Twitch / Streams */}
