@@ -40,6 +40,7 @@ import NewsTabs from '@/components/NewsTabs/NewsTabs';
 import SponsorsMarquee from '@/components/SponsorsMarquee';
 import VideoSection from '@/components/VideoSection';
 import NexoraInstitutionalFooter from '@/components/Footer/NexoraInstitutionalFooter';
+import PortalQrInstallCard from '@/components/Home/PortalQrInstallCard';
 import SafeNewsImage from '@/components/SafeNewsImage';
 
 // ==========================================
@@ -1722,6 +1723,10 @@ export default function SovereignHomeDesign({
             ← Deslizá horizontalmente para comparar planes de membresía →
           </div>
         </section>
+
+        <div className="mt-10">
+          <PortalQrInstallCard />
+        </div>
       </main>
 
 
