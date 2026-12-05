@@ -1,8 +1,8 @@
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { Newspaper, Flame, Search, ArrowRight, ShieldCheck, Tag } from "lucide-react";
+import SafeNewsImage from "@/components/SafeNewsImage";
+import { Newspaper, ArrowRight } from "lucide-react";
 
 export const revalidate = 0; // Sin cache estática para refresco instantáneo
 
@@ -58,24 +58,19 @@ export default async function NoticiasPage() {
                   }`}
                 >
                   <div>
-                    {/* Imagen de Portada */}
-                    {article.image_url ? (
-                      <div className={`overflow-hidden relative bg-slate-950 ${isMain ? "h-64 sm:h-80" : "h-48"}`}>
-                        <Image
-                          src={article.image_url}
-                          alt={article.title}
-                          fill
-                          className="object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                        <div className="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-full border border-cyan-500/30 text-cyan-300 text-[10px] font-black tracking-widest uppercase">
-                          {categoryName}
-                        </div>
+                    {/* Imagen de Portada Resiliente (nunca muestra ícono roto ni alt desbordado) */}
+                    <div className={`overflow-hidden relative bg-slate-950 ${isMain ? "h-64 sm:h-80" : "h-48"}`}>
+                      <SafeNewsImage
+                        src={article.image_url}
+                        alt={article.title}
+                        category={categoryName}
+                        className="w-full h-full"
+                        imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute top-3 left-3 z-10 bg-slate-950/85 backdrop-blur-md px-3 py-1 rounded-full border border-cyan-500/30 text-cyan-300 text-[10px] font-black tracking-widest uppercase">
+                        {categoryName}
                       </div>
-                    ) : (
-                      <div className="h-32 bg-slate-950 p-4 border-b border-slate-800 flex items-center justify-between">
-                        <span className="text-xs font-black text-cyan-400 uppercase tracking-widest">{categoryName}</span>
-                      </div>
-                    )}
+                    </div>
 
                     {/* Contenido de la Noticia */}
                     <div className="p-6">

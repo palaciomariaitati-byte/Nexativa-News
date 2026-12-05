@@ -3,6 +3,18 @@ export interface DailyBriefSign {
   name: string;
   icon: string;
   advice: string;
+  keyTip: string;
+  luckyNumber: number;
+  luckyColor: string;
+}
+
+export interface ForecastDayItem {
+  date: string;
+  dayLabel: string;
+  minC: number | null;
+  maxC: number | null;
+  rainProb: number | null;
+  condition: string;
 }
 
 export interface DailyBriefPayload {
@@ -13,10 +25,14 @@ export interface DailyBriefPayload {
   weather: {
     city: string;
     tempC: number | null;
+    feelsLikeC: number | null;
+    humidity: number | null;
+    windKmh: number | null;
     minC: number | null;
     maxC: number | null;
     rainProb: number | null;
     condition: string;
+    forecast3Days: ForecastDayItem[];
     source: string;
   };
   dolares: {
@@ -47,18 +63,48 @@ const ZODIAC_SIGNS = [
 ] as const;
 
 const HOROSCOPE_DAILY_POOL = [
-  "Buen envión para cerrar acuerdos y cobrar pendientes; evitá discusiones innecesarias.",
-  "Ordená tus prioridades antes del mediodía y aparecerá una oportunidad comercial útil.",
-  "Excelente jornada para dialogar en familia o concretar una compra práctica sin gastar de más.",
-  "Escuchá tu intuición en decisiones laborales; una charla breve te destraba el día.",
-  "Brillás con iniciativa propia: momento ideal para publicar o mostrar lo que ofrecés.",
-  "Los detalles marcan la diferencia hoy; revisá cuentas y respondé mensajes clave.",
-  "Buscá equilibrio entre trabajo y descanso; una noticia agradable llega por la tarde.",
-  "Energía firme para resolver trámites atrasados; cuidá el bolsillo de gastos impulsivos.",
-  "Se abren contactos valiosos en tu entorno cercano; compartí tus proyectos con confianza.",
-  "Tu constancia rinde frutos: consolidá un hábito sano y avanzá paso a paso.",
-  "Ideas frescas para mejorar tu rutina o negocio; animate a probar algo distinto hoy.",
-  "Sensibilidad positiva para fortalecer vínculos y agradecer a quienes te acompañan.",
+  "Buen envión astral para cerrar acuerdos pendientes y poner orden en tus finanzas personales. Una charla franca por la tarde aclara un malentendido reciente y te devuelve impulso para tus proyectos en Ituzaingó.",
+  "Tu capacidad de organización marca el ritmo del día: resolvé primero lo urgente antes del mediodía. En lo laboral o comercial aparece una propuesta práctica que conviene evaluar con serenidad y números claros.",
+  "Jornada ideal para la comunicación fluida, negociaciones y encuentros cercanos con familia o clientes. Escuchá nuevas ideas sin apresurar respuestas y anotá ese pendiente creativo que venís postergando.",
+  "Tu intuición financiera y emocional está muy afinada hoy para detectar lo que realmente suma. Cuidá tus tiempos de descanso y apoyate en personas de confianza antes de tomar una decisión importante.",
+  "Brillás con iniciativa y liderazgo natural: momento propicio para mostrar tu trabajo, publicar un aviso o presentar una propuesta. Recibís reconocimiento por un esfuerzo sostenido en las últimas semanas.",
+  "Los detalles y la constancia juegan a tu favor hoy. Revisá presupuestos, confirmá horarios con anticipación y date un respiro breve al atardecer para recargar energía mental.",
+  "El equilibrio entre tus metas laborales y tu vida afectiva será tu mejor aliado. Un contacto inesperado o mensaje a tiempo abre una puerta interesante para los próximos días.",
+  "Energía firme y decidida para destrabar trámites o compromisos que venían demorados. Evitá gastos impulsivos y priorizá inversiones duraderas que cuiden tu tranquilidad.",
+  "Se expanden tus horizontes gracias a nuevas conexiones en tu barrio o entorno profesional. Compartí tus objetivos con entusiasmo: alguien cercano tiene el dato exacto que estabas buscando.",
+  "Tu perseverancia empieza a mostrar resultados concretos y medibles. Mantené el foco en tus objetivos de largo plazo sin dejar que distracciones menores desvíen tu agenda.",
+  "Llegan ideas frescas e innovadoras para renovar tu rutina, emprendimiento o servicio. Animate a probar un enfoque distinto hoy y aprovechá la tarde para intercambiar opiniones valiosas.",
+  "Sensibilidad y empatía en alza para fortalecer lazos familiares y laborales. Agradecé lo construido hasta acá y dejá fluir las conversaciones pendientes desde la calma.",
+];
+
+const HOROSCOPE_KEY_TIPS = [
+  "Priorizá una tarea clave antes de las 14 hs y evitá responder en caliente.",
+  "Revisá precios o presupuestos dos veces antes de confirmar un gasto.",
+  "Mandá ese mensaje pendiente: una palabra amable hoy abre grandes puertas.",
+  "Elegí la calma frente al apuro; lo que es para vos avanza sin forzarlo.",
+  "Mostrá tu proyecto o producto con confianza: hoy tu presencia convence.",
+  "Ordená tu escritorio o lista de tareas para ganar claridad inmediata.",
+  "Cuidá tus horas de sueño y reservá 20 minutos para caminar o despejarte.",
+  "Guardá un margen de ahorro y enfocá tu energía en lo que sí podés controlar.",
+  "Escuchá una recomendación de alguien con experiencia antes de decidir.",
+  "Paso firme y constante vale más que correr sin dirección hoy.",
+  "Actualizá un hábito o herramienta diaria para ahorrar tiempo toda la semana.",
+  "Celebrá un pequeño avance del día y compartí buena onda en tu casa.",
+];
+
+const LUCKY_COLORS = [
+  "Dorado",
+  "Azul Cobalto",
+  "Verde Esmeralda",
+  "Turquesa",
+  "Terracota",
+  "Violeta",
+  "Blanco Perla",
+  "Ámbar",
+  "Rojo Coral",
+  "Celeste",
+  "Plata",
+  "Verde Oliva",
 ];
 
 export function getArgentinaDateParts(date = new Date()) {
@@ -81,13 +127,19 @@ export function getArgentinaDateParts(date = new Date()) {
 export function buildDailyHoroscope(dateKey: string): DailyBriefSign[] {
   const seed = Number(dateKey.replace(/\D/g, "")) || 20261205;
   return ZODIAC_SIGNS.map((sign, idx) => {
-    // gcd(5, 12) === 1 garantiza 12 consejos únicos sin repetidos cada día
-    const hash = (seed * 7 + idx * 5) % HOROSCOPE_DAILY_POOL.length;
+    // gcd(5, 12) === 1 garantiza 12 predicciones, consejos y colores únicos sin repeticiones
+    const poolIdx = Math.abs((seed * 7 + idx * 5) % HOROSCOPE_DAILY_POOL.length);
+    const tipIdx = Math.abs((seed * 11 + idx * 5 + 3) % HOROSCOPE_KEY_TIPS.length);
+    const colorIdx = Math.abs((seed * 13 + idx * 5 + 7) % LUCKY_COLORS.length);
+    const luckyNumber = ((seed * 3 + idx * 17 + 7) % 89) + 10;
     return {
       key: sign.key,
       name: sign.name,
       icon: sign.icon,
-      advice: HOROSCOPE_DAILY_POOL[Math.abs(hash)],
+      advice: HOROSCOPE_DAILY_POOL[poolIdx],
+      keyTip: HOROSCOPE_KEY_TIPS[tipIdx],
+      luckyNumber,
+      luckyColor: LUCKY_COLORS[colorIdx],
     };
   });
 }
@@ -100,6 +152,17 @@ function mapWmoWeatherLabel(code: unknown): string {
   if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return "Llovizna / Lluvia";
   if (c >= 95) return "Tormenta";
   return "Tiempo variable";
+}
+
+function formatDayShortLabel(isoDate: string): string {
+  const d = new Date(`${isoDate}T12:00:00-03:00`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+  }).format(d);
 }
 
 function pickDollarQuote(rows: unknown, casa: string) {
@@ -131,7 +194,7 @@ export async function getDailyBriefData(): Promise<DailyBriefPayload> {
 
   const [wxRes, dolaresRes, riesgoRes] = await Promise.allSettled([
     fetchJsonSafe(
-      "https://api.open-meteo.com/v1/forecast?latitude=-27.5906&longitude=-56.6939&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=1"
+      "https://api.open-meteo.com/v1/forecast?latitude=-27.5906&longitude=-56.6939&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=4"
     ),
     fetchJsonSafe("https://dolarapi.com/v1/dolares"),
     fetchJsonSafe("https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais/ultimo"),
@@ -140,26 +203,58 @@ export async function getDailyBriefData(): Promise<DailyBriefPayload> {
   let weather: DailyBriefPayload["weather"] = {
     city: "Ituzaingó, Corrientes",
     tempC: null,
+    feelsLikeC: null,
+    humidity: null,
+    windKmh: null,
     minC: null,
     maxC: null,
     rainProb: null,
     condition: "Señal activa",
+    forecast3Days: [],
     source: "fallback",
   };
 
   if (wxRes.status === "fulfilled" && wxRes.value?.current) {
-    const curTemp = wxRes.value.current.temperature_2m;
-    const minTemp = wxRes.value.daily?.temperature_2m_min?.[0];
-    const maxTemp = wxRes.value.daily?.temperature_2m_max?.[0];
-    const rainProb = wxRes.value.daily?.precipitation_probability_max?.[0];
+    const cur = wxRes.value.current;
+    const daily = wxRes.value.daily || {};
+    const curTemp = cur.temperature_2m;
+    const feelsTemp = cur.apparent_temperature;
+    const humidityRaw = cur.relative_humidity_2m;
+    const windRaw = cur.wind_speed_10m;
+    const minTemp = daily.temperature_2m_min?.[0];
+    const maxTemp = daily.temperature_2m_max?.[0];
+    const rainProb = daily.precipitation_probability_max?.[0];
+
+    const forecast3Days: ForecastDayItem[] = [];
+    const dates: string[] = Array.isArray(daily.time) ? daily.time : [];
+    for (let i = 1; i <= 3 && i < dates.length; i += 1) {
+      const iso = dates[i];
+      const dMin = daily.temperature_2m_min?.[i];
+      const dMax = daily.temperature_2m_max?.[i];
+      const dRain = daily.precipitation_probability_max?.[i];
+      const dCode = daily.weather_code?.[i];
+      forecast3Days.push({
+        date: iso,
+        dayLabel: formatDayShortLabel(iso),
+        minC: Number.isFinite(Number(dMin)) ? Math.round(Number(dMin)) : null,
+        maxC: Number.isFinite(Number(dMax)) ? Math.round(Number(dMax)) : null,
+        rainProb: Number.isFinite(Number(dRain)) ? Math.round(Number(dRain)) : null,
+        condition: mapWmoWeatherLabel(dCode),
+      });
+    }
+
     if (Number.isFinite(Number(curTemp))) {
       weather = {
         city: "Ituzaingó, Corrientes",
         tempC: Math.round(Number(curTemp)),
+        feelsLikeC: Number.isFinite(Number(feelsTemp)) ? Math.round(Number(feelsTemp)) : null,
+        humidity: Number.isFinite(Number(humidityRaw)) ? Math.round(Number(humidityRaw)) : null,
+        windKmh: Number.isFinite(Number(windRaw)) ? Math.round(Number(windRaw)) : null,
         minC: Number.isFinite(Number(minTemp)) ? Math.round(Number(minTemp)) : null,
         maxC: Number.isFinite(Number(maxTemp)) ? Math.round(Number(maxTemp)) : null,
         rainProb: Number.isFinite(Number(rainProb)) ? Math.round(Number(rainProb)) : null,
-        condition: mapWmoWeatherLabel(wxRes.value.current.weather_code),
+        condition: mapWmoWeatherLabel(cur.weather_code),
+        forecast3Days,
         source: "open-meteo",
       };
     }

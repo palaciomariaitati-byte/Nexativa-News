@@ -44,7 +44,7 @@ function wrapLines(text: string, maxChars = 36, maxLines = 4): string[] {
 }
 
 export async function GET(req: NextRequest) {
-  const rl = checkRateLimit(`card-image:${getClientIp(req)}`, 150, 60_000);
+  const rl = checkRateLimit(`card-image:${getClientIp(req)}`, 450, 60_000);
   if (!rl.allowed) {
     return new Response("Too Many Requests", {
       status: 429,
