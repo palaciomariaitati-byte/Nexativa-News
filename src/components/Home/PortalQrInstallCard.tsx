@@ -2,14 +2,20 @@
 
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Check, Download, Maximize2, QrCode, Share2, Smartphone, X } from "lucide-react";
+import { Check, Download, ExternalLink, Maximize2, MessageCircle, QrCode, Share2, Smartphone, Store, X } from "lucide-react";
 
 const PORTAL_URL = "https://www.nexativanews.com.ar";
+const NEXORA_STORE_URL =
+  process.env.NEXT_PUBLIC_NEXORA_STORE_URL?.trim() || "https://nexora-store-app.vercel.app/";
+const NEXORA_LAB_WA_URL =
+  "https://wa.me/5493786414533?text=Hola%20Nexora%20One%2C%20quiero%20conocer%20la%20App%20Store%20de%20Apps%20y%20Agentes.";
 const SHARE_TEXT = "Descubrí Nexativa News — Noticias, Nora Market, Radio FM Cadena 4 y Guía de Ituzaingó:";
 
 export default function PortalQrInstallCard() {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [storeQrDataUrl, setStoreQrDataUrl] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalTarget, setModalTarget] = useState<"portal" | "store">("portal");
   const [downloading, setDownloading] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [installed, setInstalled] = useState(false);
@@ -32,6 +38,20 @@ export default function PortalQrInstallCard() {
         if (active) setQrDataUrl(url);
       })
       .catch((err) => console.warn("[PortalQrInstallCard QR Error]:", err));
+
+    QRCode.toDataURL(NEXORA_STORE_URL, {
+      width: 512,
+      margin: 2,
+      errorCorrectionLevel: "M",
+      color: {
+        dark: "#0B1416",
+        light: "#FFFFFF",
+      },
+    })
+      .then((url) => {
+        if (active) setStoreQrDataUrl(url);
+      })
+      .catch((err) => console.warn("[Nexora Store QR Error]:", err));
 
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
@@ -77,10 +97,11 @@ export default function PortalQrInstallCard() {
     };
   }, []);
 
-  const handleDownloadPng = async () => {
+  const handleDownloadPng = async (target: "portal" | "store" = "portal") => {
     try {
       setDownloading(true);
-      const hiRes = await QRCode.toDataURL(PORTAL_URL, {
+      const urlToEncode = target === "store" ? NEXORA_STORE_URL : PORTAL_URL;
+      const hiRes = await QRCode.toDataURL(urlToEncode, {
         width: 1024,
         margin: 3,
         errorCorrectionLevel: "H",
@@ -91,7 +112,7 @@ export default function PortalQrInstallCard() {
       });
       const link = document.createElement("a");
       link.href = hiRes;
-      link.download = "QR_Nexativa_News.png";
+      link.download = target === "store" ? "QR_AppStore_NexoraOne.png" : "QR_Nexativa_News.png";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -199,7 +220,10 @@ export default function PortalQrInstallCard() {
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => setIsModalOpen(true)}
+                onClick={() => {
+                  setModalTarget("portal");
+                  setIsModalOpen(true);
+                }}
                 className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Maximize2 className="w-4 h-4 text-[#e5b242]" />
@@ -208,7 +232,7 @@ export default function PortalQrInstallCard() {
 
               <button
                 type="button"
-                onClick={handleDownloadPng}
+                onClick={() => void handleDownloadPng("portal")}
                 disabled={!qrDataUrl || downloading}
                 className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#e5b242] hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer shadow-md"
               >
@@ -258,6 +282,67 @@ export default function PortalQrInstallCard() {
             )}
           </div>
         </div>
+
+        {/* Vidriera Oficial: QR Nexora One + App Store de Nexora */}
+        <div className="mt-5 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center gap-5">
+          <button
+            type="button"
+            onClick={() => {
+              setModalTarget("store");
+              setIsModalOpen(true);
+            }}
+            aria-label="Ampliar código QR oficial de App Store Nexora One"
+            className="bg-white p-2 rounded-2xl shadow-lg border-2 border-cyan-400/50 shrink-0 hover:scale-[1.02] transition cursor-pointer"
+          >
+            {storeQrDataUrl ? (
+              <img
+                src={storeQrDataUrl}
+                alt={`Código QR App Store Nexora One (${NEXORA_STORE_URL})`}
+                className="w-24 h-24 sm:w-28 sm:h-28 object-contain"
+              />
+            ) : (
+              <div className="w-24 h-24 sm:w-28 sm:h-28 bg-slate-100 rounded-xl animate-pulse flex items-center justify-center text-[11px] text-slate-400">
+                QR...
+              </div>
+            )}
+          </button>
+
+          <div className="flex-1 min-w-0 text-center sm:text-left space-y-2.5 w-full">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-cyan-300">
+                <Store className="w-3.5 h-3.5" />
+                <span>Vidriera Oficial • Nexora One Engine</span>
+              </span>
+              <h3 className="text-base sm:text-lg font-serif font-bold text-white leading-snug">
+                App Store Nexora One • Explorar Apps y Agentes
+              </h3>
+              <p className="text-xs text-white/80 leading-relaxed">
+                Descubrí soluciones de IA, automatización WhatsApp y apps web desarrolladas por Nexora One en Ituzaingó.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+              <a
+                href={NEXORA_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition shadow-md"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>App Store Nexora One • Explorar Apps y Agentes</span>
+              </a>
+              <a
+                href={NEXORA_LAB_WA_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs inline-flex items-center gap-1.5 transition"
+              >
+                <MessageCircle className="w-4 h-4 text-emerald-300" />
+                <span>Lab +54 9 3786 41-4533</span>
+              </a>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Modal limpio de QR ampliado para comercios o pantallas */}
@@ -265,7 +350,7 @@ export default function PortalQrInstallCard() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Código QR ampliado de Nexativa News"
+          aria-label="Código QR ampliado de Nexativa News y Nexora One"
           onClick={() => setIsModalOpen(false)}
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
         >
@@ -282,32 +367,63 @@ export default function PortalQrInstallCard() {
               <X className="w-4 h-4" />
             </button>
 
+            <div className="flex items-center justify-center gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setModalTarget("portal")}
+                className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
+                  modalTarget === "portal"
+                    ? "bg-[#e5b242] text-slate-950"
+                    : "bg-white/10 text-slate-300 hover:bg-white/20"
+                }`}
+              >
+                Nexativa News
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalTarget("store")}
+                className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
+                  modalTarget === "store"
+                    ? "bg-cyan-400 text-slate-950"
+                    : "bg-white/10 text-slate-300 hover:bg-white/20"
+                }`}
+              >
+                App Store Nexora One
+              </button>
+            </div>
+
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase tracking-widest text-[#e5b242]">
-                Nexativa News • Ituzaingó
+                {modalTarget === "store" ? "Nexora One Engine • Ituzaingó" : "Nexativa News • Ituzaingó"}
               </span>
               <h3 className="text-xl font-serif font-bold text-white">
-                Llevá Nexativa en tu Celu
+                {modalTarget === "store" ? "App Store Nexora One" : "Llevá Nexativa en tu Celu"}
               </h3>
             </div>
 
             <div className="bg-white p-4 rounded-2xl inline-block shadow-xl">
-              {qrDataUrl && (
+              {(modalTarget === "store" ? storeQrDataUrl : qrDataUrl) && (
                 <img
-                  src={qrDataUrl}
-                  alt="Código QR ampliado de Nexativa News"
+                  src={modalTarget === "store" ? storeQrDataUrl : qrDataUrl}
+                  alt={
+                    modalTarget === "store"
+                      ? "Código QR oficial de App Store Nexora One"
+                      : "Código QR ampliado de Nexativa News"
+                  }
                   className="w-60 h-60 sm:w-64 sm:h-64 object-contain"
                 />
               )}
             </div>
 
-            <p className="text-xs font-mono text-amber-200 break-all">{PORTAL_URL}</p>
+            <p className="text-xs font-mono text-amber-200 break-all">
+              {modalTarget === "store" ? NEXORA_STORE_URL : PORTAL_URL}
+            </p>
 
             <div className="space-y-2.5">
               <button
                 type="button"
-                onClick={handleDownloadPng}
-                disabled={!qrDataUrl || downloading}
+                onClick={() => void handleDownloadPng(modalTarget)}
+                disabled={!(modalTarget === "store" ? storeQrDataUrl : qrDataUrl) || downloading}
                 className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#e5b242] hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Download className="w-4 h-4" />

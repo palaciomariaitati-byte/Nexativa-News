@@ -33,6 +33,7 @@ import type {
 import SovereignHomeDesign from "@/components/Home/SovereignHomeDesign";
 import VideoSection from "@/components/VideoSection";
 import PortalQrInstallCard from "@/components/Home/PortalQrInstallCard";
+import DailyBriefStrip from "@/components/Home/DailyBriefStrip";
 import SafeNewsImage from "@/components/SafeNewsImage";
 import NexoraInstitutionalFooter from "@/components/Footer/NexoraInstitutionalFooter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -293,6 +294,10 @@ export default function AutonomousHomePortal({
               <Sparkles className="w-3.5 h-3.5" />
               <span>Volver a Vista Autónoma Nora</span>
             </button>
+          </div>
+
+          <div className="px-4 pt-3">
+            <DailyBriefStrip variant="solid" />
           </div>
 
           <SovereignHomeDesign
@@ -614,6 +619,9 @@ export default function AutonomousHomePortal({
               </div>
             </Link>
           </div>
+
+          {/* Franja compacta Clima Ituzaingó • Dólar • Horóscopo Diario */}
+          <DailyBriefStrip variant="glass" />
 
           {/* Noticias Recientes: Cadena 4 & Ituzaingó */}
           {initialArticles && initialArticles.length > 0 && (

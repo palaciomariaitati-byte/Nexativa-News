@@ -2,7 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Mail, MapPin, MessageCircle, Radio, Tv } from "lucide-react";
+import { ExternalLink, Mail, MapPin, MessageCircle, Radio, Store, Tv } from "lucide-react";
+
+const NEXORA_STORE_URL =
+  process.env.NEXT_PUBLIC_NEXORA_STORE_URL?.trim() || "https://nexora-store-app.vercel.app/";
 
 interface NexoraInstitutionalFooterProps {
   compact?: boolean;
@@ -68,6 +71,17 @@ export default function NexoraInstitutionalFooter({
               <MapPin className="w-3.5 h-3.5 text-[#e5b242] shrink-0" />
               <span>Ituzaingó, Corrientes, Argentina</span>
             </p>
+
+            <a
+              href={NEXORA_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-400/40 text-cyan-200 font-bold text-xs transition"
+            >
+              <Store className="w-3.5 h-3.5 shrink-0" />
+              <span>App Store Nexora One • Explorar Apps y Agentes</span>
+              <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
           </div>
 
           {/* Contacto Oficial */}
