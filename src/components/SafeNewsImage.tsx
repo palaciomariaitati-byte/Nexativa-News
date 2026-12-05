@@ -65,9 +65,8 @@ export default function SafeNewsImage({
       <div
         role="img"
         aria-label={alt || "Nexativa News"}
-        className={`relative overflow-hidden bg-gradient-to-br from-[#07111a] via-[#0f2332] to-[#071018] flex flex-col justify-between border border-amber-400/20 ${
-          compact ? "p-2.5" : "p-4 sm:p-5"
-        } ${className}`}
+        className={`relative overflow-hidden bg-gradient-to-br from-[#07111a] via-[#0f2332] to-[#071018] flex flex-col justify-between border border-amber-400/20 ${compact ? "p-2.5" : "p-4 sm:p-5"
+          } ${className}`}
       >
         <div
           aria-hidden="true"
@@ -89,9 +88,8 @@ export default function SafeNewsImage({
         </div>
         <div className="relative z-10 space-y-1">
           <p
-            className={`font-serif font-bold text-white/95 leading-snug ${
-              compact ? "text-[10px] line-clamp-2" : "text-xs sm:text-sm line-clamp-3"
-            }`}
+            className={`font-serif font-bold text-white/95 leading-snug ${compact ? "text-[10px] line-clamp-2" : "text-xs sm:text-sm line-clamp-3"
+              }`}
           >
             {alt || "Actualidad • Ituzaingó & Litoral"}
           </p>
