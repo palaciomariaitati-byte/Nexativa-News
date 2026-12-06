@@ -1,13 +1,25 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
+import { tenantConfig } from "@/lib/tenantConfig";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = "https://www.nexativanews.com.ar";
+  const domain = tenantConfig.domain.replace(/\/+$/, "");
+
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/admin/", "/api/"],
-    },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    rules: [
+      {
+        userAgent: [
+          "*",
+          "Googlebot",
+          "Bingbot",
+          "GPTBot",
+          "ClaudeBot",
+          "PerplexityBot",
+        ],
+        allow: ["/", "/llms.txt", "/sitemap.xml"],
+        disallow: ["/api/admin/", "/admin/"],
+      },
+    ],
+    sitemap: `${domain}/sitemap.xml`,
+    host: domain,
   };
 }

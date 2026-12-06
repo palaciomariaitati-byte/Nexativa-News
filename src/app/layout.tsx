@@ -88,6 +88,7 @@ export const metadata: Metadata = {
 };
 
 import ModernLayoutWrapper from "@/components/ModernLayoutWrapper";
+import SemanticJsonLd from "@/components/SemanticJsonLd";
 
 export default function RootLayout({
   children,
@@ -100,6 +101,7 @@ export default function RootLayout({
       className={`${outfit.variable} ${inter.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col font-sans text-gray-200 text-lg">
+        <SemanticJsonLd />
         <Providers>
           <GlobalRealtimeListener />
           <PwaInstallPrompt />
