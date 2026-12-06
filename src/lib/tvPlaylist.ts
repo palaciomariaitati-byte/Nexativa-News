@@ -11,6 +11,7 @@ export type TvNewsCategory = "Local" | "Provincial";
 
 export interface TvPlaylistItem {
   id: string;
+  order?: number;
   title: string;
   category: TvNewsCategory;
   fileName: string;
@@ -22,6 +23,7 @@ export interface TvPlaylistItem {
 export interface TvPlaylistManifest {
   spotFileName: string;
   spotUpdatedAt: string;
+  spotVersion?: number;
   items: TvPlaylistItem[];
 }
 
@@ -44,6 +46,15 @@ function getPaths(mediaRoot?: string) {
   return { root, spotDir, playlistDir, manifestPath };
 }
 
+function resolveVideoExtension(originalFileName: string, mimeType = ""): string | null {
+  const extMatch = String(originalFileName || "").match(ALLOWED_EXT_REGEX);
+  if (extMatch) return `.${extMatch[1].toLowerCase()}`;
+  const mime = String(mimeType || "").toLowerCase();
+  if (mime.includes("webm")) return ".webm";
+  if (mime.includes("mp4")) return ".mp4";
+  return null;
+}
+
 function sanitizeBaseFileName(rawName: string, fallbackExt = ".mp4"): string {
   const extMatch = String(rawName || "").match(ALLOWED_EXT_REGEX);
   const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : fallbackExt;
@@ -55,6 +66,20 @@ function sanitizeBaseFileName(rawName: string, fallbackExt = ".mp4"): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
   return `${stem || "noticia"}-${Date.now()}${ext}`;
+}
+
+function normalizeOrderedItems(items: TvPlaylistItem[]): TvPlaylistItem[] {
+  return [...items]
+    .sort((a, b) => {
+      const oa = Number.isFinite(Number(a.order)) ? Number(a.order) : Number.MAX_SAFE_INTEGER;
+      const ob = Number.isFinite(Number(b.order)) ? Number(b.order) : Number.MAX_SAFE_INTEGER;
+      if (oa !== ob) return oa - ob;
+      return Date.parse(a.uploadedAt || "") - Date.parse(b.uploadedAt || "");
+    })
+    .map((item, idx) => ({
+      ...item,
+      order: Number.isFinite(Number(item.order)) && Number(item.order) > 0 ? Number(item.order) : idx + 1,
+    }));
 }
 
 export async function ensureTvMediaDirs(mediaRoot?: string) {
@@ -82,16 +107,20 @@ export async function readManifest(mediaRoot?: string): Promise<TvPlaylistManife
     const raw = await fs.readFile(manifestPath, "utf8");
     const parsed = JSON.parse(raw) as Partial<TvPlaylistManifest>;
     const spotFileName = await detectSpotFileName(spotDir, parsed.spotFileName);
+    const spotUpdatedAt = parsed.spotUpdatedAt || new Date().toISOString();
     return {
       spotFileName,
-      spotUpdatedAt: parsed.spotUpdatedAt || new Date().toISOString(),
-      items: Array.isArray(parsed.items) ? parsed.items : [],
+      spotUpdatedAt,
+      spotVersion: Number(parsed.spotVersion) || Date.parse(spotUpdatedAt) || Date.now(),
+      items: normalizeOrderedItems(Array.isArray(parsed.items) ? parsed.items : []),
     };
   } catch {
     const spotFileName = await detectSpotFileName(spotDir, DEFAULT_SPOT_FILENAME);
+    const nowIso = new Date().toISOString();
     const initial: TvPlaylistManifest = {
       spotFileName,
-      spotUpdatedAt: new Date().toISOString(),
+      spotUpdatedAt: nowIso,
+      spotVersion: Date.now(),
       items: [],
     };
     await writeManifest(initial, mediaRoot);
@@ -173,9 +202,10 @@ export async function purgeExpiredTvVideos(mediaRoot?: string): Promise<{
     // Ignore readdir errors
   }
 
+  const renumbered = kept.map((item, idx) => ({ ...item, order: idx + 1 }));
   if (removedFiles.length > 0 || kept.length !== manifest.items.length) {
     try {
-      await writeManifest({ ...manifest, items: kept }, mediaRoot);
+      await writeManifest({ ...manifest, items: renumbered }, mediaRoot);
       console.info(`[TV-AutoPurge] Eliminados ${removedFiles.length} video(s) vencidos (>24h):`, removedFiles);
     } catch {
       // En entornos read-only (ej. Vercel serverless) ignoramos escritura en disco
@@ -184,7 +214,7 @@ export async function purgeExpiredTvVideos(mediaRoot?: string): Promise<{
 
   return {
     purgedCount: removedFiles.length,
-    activeCount: kept.length,
+    activeCount: renumbered.length,
     removedFiles,
   };
 }
@@ -216,14 +246,17 @@ export async function getTvPlaylistSnapshot(mediaRoot?: string, apiMediaPrefix =
     }
 
     const nowMs = Date.now();
-    const items = manifest.items
-      .map((item) => {
+    const spotV = Number(manifest.spotVersion || Date.parse(manifest.spotUpdatedAt || "") || nowMs);
+    const items = normalizeOrderedItems(manifest.items)
+      .map((item, idx) => {
         const expiresMs = Date.parse(item.expiresAt);
         const remainingMs = Math.max(0, expiresMs - nowMs);
+        const itemV = Date.parse(item.uploadedAt || "") || nowMs;
         return {
           ...item,
-          url: `${apiMediaPrefix}/tv-playlist/${encodeURIComponent(path.basename(item.fileName))}`,
-          publicUrl: `/media/tv-playlist/${encodeURIComponent(path.basename(item.fileName))}`,
+          order: idx + 1,
+          url: `${apiMediaPrefix}/tv-playlist/${encodeURIComponent(path.basename(item.fileName))}?v=${itemV}`,
+          publicUrl: `/media/tv-playlist/${encodeURIComponent(path.basename(item.fileName))}?v=${itemV}`,
           remainingMs,
         };
       })
@@ -236,11 +269,12 @@ export async function getTvPlaylistSnapshot(mediaRoot?: string, apiMediaPrefix =
         exists: spotExists,
         sizeBytes: spotSizeBytes,
         updatedAt: manifest.spotUpdatedAt,
+        spotVersion: spotV,
         url: spotExists
-          ? `${apiMediaPrefix}/spot-oficial/${encodeURIComponent(path.basename(manifest.spotFileName))}`
+          ? `${apiMediaPrefix}/spot-oficial/${encodeURIComponent(path.basename(manifest.spotFileName))}?v=${spotV}`
           : null,
         publicUrl: spotExists
-          ? `/media/spot-oficial/${encodeURIComponent(path.basename(manifest.spotFileName))}`
+          ? `/media/spot-oficial/${encodeURIComponent(path.basename(manifest.spotFileName))}?v=${spotV}`
           : null,
       },
       items,
@@ -262,28 +296,39 @@ export async function addNewsVideoToPlaylist({
   title,
   category,
   originalFileName,
+  mimeType = "",
   buffer,
   mediaRoot,
 }: {
   title: string;
   category: TvNewsCategory;
   originalFileName: string;
+  mimeType?: string;
   buffer: Buffer;
   mediaRoot?: string;
 }) {
-  if (!ALLOWED_EXT_REGEX.test(originalFileName)) {
+  const resolvedExt = resolveVideoExtension(originalFileName, mimeType);
+  if (!resolvedExt) {
     throw new Error("Solo se permiten videos en formato .mp4 o .webm.");
   }
   await ensureTvMediaDirs(mediaRoot);
   const { playlistDir } = getPaths(mediaRoot);
-  const safeName = sanitizeBaseFileName(originalFileName, ".mp4");
+  const safeName = sanitizeBaseFileName(originalFileName, resolvedExt);
   const fullPath = path.join(playlistDir, safeName);
   await fs.writeFile(fullPath, buffer);
+
+  const manifest = await readManifest(mediaRoot);
+  const existingOrdered = normalizeOrderedItems(manifest.items);
+  const nextOrder =
+    existingOrdered.length > 0
+      ? Math.max(...existingOrdered.map((it, idx) => Number(it.order) || idx + 1)) + 1
+      : 1;
 
   const now = new Date();
   const expires = new Date(now.getTime() + TWENTY_FOUR_HOURS_MS);
   const item: TvPlaylistItem = {
     id: crypto.randomUUID(),
+    order: nextOrder,
     title: String(title || "Informe Nora Periodista").trim().slice(0, 120),
     category: category === "Provincial" ? "Provincial" : "Local",
     fileName: safeName,
@@ -292,28 +337,28 @@ export async function addNewsVideoToPlaylist({
     sizeBytes: buffer.length,
   };
 
-  const manifest = await readManifest(mediaRoot);
-  manifest.items.push(item);
+  manifest.items = [...existingOrdered, item];
   await writeManifest(manifest, mediaRoot);
   return item;
 }
 
 export async function replaceOfficialSpot({
   originalFileName,
+  mimeType = "",
   buffer,
   mediaRoot,
 }: {
   originalFileName: string;
+  mimeType?: string;
   buffer: Buffer;
   mediaRoot?: string;
 }) {
-  if (!ALLOWED_EXT_REGEX.test(originalFileName)) {
+  const ext = resolveVideoExtension(originalFileName, mimeType);
+  if (!ext) {
     throw new Error("El Spot Oficial debe estar en formato .mp4 o .webm.");
   }
   await ensureTvMediaDirs(mediaRoot);
   const { spotDir } = getPaths(mediaRoot);
-  const extMatch = originalFileName.match(ALLOWED_EXT_REGEX);
-  const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : ".webm";
   const safeSpotName = `Spot-Oficial-NexativaNews-NoraIA${ext}`;
 
   // Limpiar spots anteriores para no acumular archivos pesados sin uso
@@ -328,6 +373,7 @@ export async function replaceOfficialSpot({
   const manifest = await readManifest(mediaRoot);
   manifest.spotFileName = safeSpotName;
   manifest.spotUpdatedAt = new Date().toISOString();
+  manifest.spotVersion = Date.now();
   await writeManifest(manifest, mediaRoot);
   return manifest;
 }
@@ -341,7 +387,10 @@ export async function removeNewsVideoById(id: string, mediaRoot?: string) {
   }
 
   await fs.rm(path.join(playlistDir, path.basename(target.fileName)), { force: true }).catch(() => {});
-  manifest.items = manifest.items.filter((i) => i.id !== id);
+  manifest.items = normalizeOrderedItems(manifest.items.filter((i) => i.id !== id)).map((it, idx) => ({
+    ...it,
+    order: idx + 1,
+  }));
   await writeManifest(manifest, mediaRoot);
   return { removed: true, item: target };
 }

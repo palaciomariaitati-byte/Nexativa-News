@@ -71,6 +71,7 @@ export async function POST(req: NextRequest) {
     if (action === "replace-spot") {
       await replaceOfficialSpot({
         originalFileName: file.name,
+        mimeType: file.type,
         buffer,
       });
       const snapshot = await getTvPlaylistSnapshot();
@@ -91,6 +92,7 @@ export async function POST(req: NextRequest) {
       title,
       category,
       originalFileName: file.name,
+      mimeType: file.type,
       buffer,
     });
     const snapshot = await getTvPlaylistSnapshot();
