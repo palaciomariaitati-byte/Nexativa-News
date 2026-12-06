@@ -1,0 +1,35 @@
+{
+  "tenantId": "nexativa_ituzaingo",
+  "siteName": "Nexativa News",
+  "tagline": "Portal Informativo • Edición Federal & Regional",
+  "city": "Ituzaingó",
+  "province": "Corrientes",
+  "country": "Argentina",
+  "weatherCoords": {
+    "lat": -27.5814,
+    "lon": -56.6881
+  },
+  "domain": "https://www.nexativanews.com.ar",
+  "officialWhatsApp": "5493786611250",
+  "socialLinks": {
+    "instagram": "https://instagram.com/nexativanews",
+    "facebook": "https://facebook.com/nexativanews",
+    "youtube": "https://youtube.com/@nexativanews",
+    "whatsappChannel": "https://whatsapp.com/channel/0029Vb7NoraMarket"
+  },
+  "assistantNames": {
+    "portal": "Nora Portal",
+    "anchor": "Nora Periodista",
+    "copilot": "Valen"
+  },
+  "aiPolicy": {
+    "PRIMARY_CLOUD_PROVIDER": "groq",
+    "ENABLE_GEMINI": false,
+    "ALLOW_PAID_APIS": false,
+    "openModels": [
+      "llama-3.3-70b-versatile",
+      "llama-3.1-8b-instant"
+    ],
+    "fallbackMode": "deterministic_local"
+  }
+}

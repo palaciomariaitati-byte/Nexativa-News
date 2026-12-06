@@ -5,6 +5,7 @@ import {
   normalizeWhatsAppDigits,
 } from "@/lib/market/types";
 import { getMarketDirectoryData } from "@/lib/market/db";
+import { tenantConfig } from "@/lib/tenantConfig";
 
 export type NoraSubAgentId =
   | "market-agent"
@@ -50,20 +51,22 @@ export interface NoraEngineResponse {
 }
 
 export const SOUL_DB_IDENTITY = {
-  name: "Nora",
-  role: "Anfitriona de Ituzaingó",
+  name: tenantConfig.assistantNames.portal,
+  anchorName: tenantConfig.assistantNames.anchor,
+  copilotName: tenantConfig.assistantNames.copilot,
+  role: `Anfitriona de ${tenantConfig.city}`,
   avatar: "/avatarNora.png?v=3",
-  officialWhatsApp: "5493786611250",
+  officialWhatsApp: tenantConfig.officialWhatsApp,
   waLinks: {
     marketGroup:
-      "https://wa.me/5493786611250?text=" +
-      encodeURIComponent("¡Hola Nora! Quiero sumarme a los grupos oficiales de Nora Market Ituzaingó."),
+      `https://wa.me/${tenantConfig.officialWhatsApp}?text=` +
+      encodeURIComponent(`¡Hola ${tenantConfig.assistantNames.portal}! Quiero sumarme a los grupos oficiales de Nora Market ${tenantConfig.city}.`),
     inmuebles:
-      "https://wa.me/5493786611250?text=" +
-      encodeURIComponent("¡Hola Nora! Estoy buscando alquileres verificados en Ituzaingó."),
+      `https://wa.me/${tenantConfig.officialWhatsApp}?text=` +
+      encodeURIComponent(`¡Hola ${tenantConfig.assistantNames.portal}! Estoy buscando alquileres verificados en ${tenantConfig.city}.`),
     soporte:
-      "https://wa.me/5493786611250?text=" +
-      encodeURIComponent("¡Hola Nora! Necesito ayuda con un comercio o publicación en Nexativa News."),
+      `https://wa.me/${tenantConfig.officialWhatsApp}?text=` +
+      encodeURIComponent(`¡Hola ${tenantConfig.assistantNames.portal}! Necesito ayuda con un comercio o publicación en ${tenantConfig.siteName}.`),
   },
 } as const;
 

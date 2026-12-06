@@ -46,3 +46,13 @@ next-env.d.ts
 # temporary downloads and scratch scripts
 /public/downloads/*
 /scratch/*
+
+# Nexora Security Guard
+.env.*
+auth_info_baileys/
+data/tenant_keys.json
+data/letta_memory/
+data/hermes_runs/
+*.bak
+_archive_logs/
+
