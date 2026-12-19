@@ -4,6 +4,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import SafeNewsImage from "@/components/SafeNewsImage";
+import NewsArticleJsonLd from "@/components/NewsArticleJsonLd";
+import { tenantConfig } from "@/lib/tenantConfig";
 import { ChevronLeft, ExternalLink } from "lucide-react";
 import { Sponsor } from "@/lib/types";
 
@@ -27,17 +29,24 @@ export async function generateMetadata(
 
   if (!article) {
     return {
-      title: "Noticia no encontrada | Nexativa News",
+      title: "Noticia no encontrada",
     };
   }
 
   return {
-    title: `${article.title} | Nexativa News`,
+    title: article.title,
     description: article.excerpt || "Lee la noticia completa en Nexativa News.",
+    alternates: {
+      canonical: `/noticias/${id}`,
+    },
     openGraph: {
+      type: "article",
+      locale: "es_AR",
       title: article.title,
-      description: article.excerpt || "",
-      images: article.image_url ? [article.image_url] : [],
+      description: article.excerpt || "Lee la noticia completa en Nexativa News.",
+      images: article.image_url
+        ? [article.image_url]
+        : ["/og-nexativa-default.jpg"],
     },
   };
 }
@@ -76,9 +85,22 @@ export default async function NewsArticlePage({ params }: PageProps) {
   const youtubeId = isYouTube ? isYouTube[1] : null;
 
   const actualImageUrl = article.image_url;
+  const whatsappChannelUrl =
+    tenantConfig.socialLinks?.whatsappChannel ||
+    "https://whatsapp.com/channel/0029Vb7NoraMarket";
 
   return (
     <div className="min-h-screen pb-20">
+      <NewsArticleJsonLd
+        id={id}
+        headline={article.title}
+        description={article.excerpt}
+        image={actualImageUrl}
+        datePublished={article.created_at}
+        dateModified={article.updated_at || article.created_at}
+        articleSection={article.category || "Noticias"}
+        authorName={article.author || "Redacción Nexativa News"}
+      />
       {/* Cabecera / Media */}
       <div className="w-full relative border-b border-[var(--color-brand-accent)] shadow-[0_0_30px_rgba(212,175,55,0.15)] bg-black overflow-hidden flex flex-col justify-end min-h-[50vh] md:min-h-[60vh]">
         <div className="absolute inset-0 w-full h-full z-10">
@@ -178,6 +200,30 @@ export default async function NewsArticlePage({ params }: PageProps) {
         >
           {renderContentWithAds(article.content || "", sponsors || [], campaigns || [])}
         </div>
+
+        {/* CTA Estático SSR — Canal de WhatsApp Oficial */}
+        <section
+          aria-label="Canal de WhatsApp de Nexativa News"
+          className="mt-12 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/60 via-emerald-900/20 to-black/60 p-6 md:p-8 text-center shadow-xl"
+        >
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-2">
+            Canal Oficial de Difusión
+          </p>
+          <h2 className="text-xl md:text-2xl font-serif font-bold text-white mb-3">
+            Recibí las noticias de Ituzaingó, Corrientes y el país en tu celular
+          </h2>
+          <p className="text-sm md:text-base text-gray-300 max-w-2xl mx-auto mb-6">
+            Sumate gratis al Canal de WhatsApp de Nexativa News y enterate al instante de la actualidad local, regional del NEA, nacional e internacional.
+          </p>
+          <a
+            href={whatsappChannelUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm uppercase tracking-wider px-6 py-3 transition-colors shadow-lg"
+          >
+            Sumate al Canal de WhatsApp de Nexativa News
+          </a>
+        </section>
 
         {/* Cierre y Aviso Legal */}
         <div className="mt-16 pt-8 border-t border-white/10 flex flex-col items-center text-center space-y-4">

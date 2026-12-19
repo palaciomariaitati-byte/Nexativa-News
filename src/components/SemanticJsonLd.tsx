@@ -2,25 +2,42 @@ import { tenantConfig } from "@/lib/tenantConfig";
 
 export default function SemanticJsonLd() {
   const domain = tenantConfig.domain.replace(/\/+$/, "");
-  const sameAs = Object.values(tenantConfig.socialLinks || {}).filter(
-    (v): v is string => typeof v === "string" && v.trim().length > 0
-  );
+  const whatsappChannel = tenantConfig.socialLinks?.whatsappChannel;
+
+  const sameAs = [
+    whatsappChannel,
+    tenantConfig.socialLinks?.instagram,
+    tenantConfig.socialLinks?.facebook,
+    tenantConfig.socialLinks?.youtube,
+  ].filter((v): v is string => typeof v === "string" && v.trim().length > 0);
 
   const newsMediaOrg = {
     "@context": "https://schema.org",
     "@type": "NewsMediaOrganization",
     "@id": `${domain}/#organization`,
     name: tenantConfig.siteName,
+    alternateName: ["Nexativa", "Diario Nexativa News"],
     url: domain,
-    description: `${tenantConfig.tagline} — ${tenantConfig.city}, ${tenantConfig.province}, ${tenantConfig.country}.`,
+    description:
+      "Diario digital con las últimas noticias de Ituzaingó y la región (Corrientes, Misiones, NEA), actualidad nacional de Argentina e información internacional.",
     logo: {
       "@type": "ImageObject",
-      url: `${domain}/icons/main-icon.png`,
+      url: `${domain}/logo.png`,
     },
-    sameAs,
+    foundingLocation: {
+      "@type": "Place",
+      name: `${tenantConfig.city}, ${tenantConfig.province}, Argentina`,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: tenantConfig.city,
+        addressRegion: tenantConfig.province,
+        addressCountry: "AR",
+      },
+    },
     areaServed: [
       { "@type": "City", name: tenantConfig.city },
       { "@type": "AdministrativeArea", name: tenantConfig.province },
+      { "@type": "AdministrativeArea", name: "Nordeste Argentino" },
       { "@type": "Country", name: tenantConfig.country },
     ],
     geo: {
@@ -28,19 +45,24 @@ export default function SemanticJsonLd() {
       latitude: tenantConfig.weatherCoords.lat,
       longitude: tenantConfig.weatherCoords.lon,
     },
-    parentOrganization: {
-      "@type": "Organization",
-      name: "Nexora One Engine",
-      url: domain,
+    sameAs,
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "editorial desk",
+      email: "redaccion@nexativanews.com.ar",
+      ...(whatsappChannel ? { url: whatsappChannel } : {}),
+      areaServed: "AR",
+      availableLanguage: ["es-AR", "es"],
     },
     knowsAbout: [
       `Noticias de ${tenantConfig.city}`,
       tenantConfig.province,
+      "Nordeste Argentino",
+      "Misiones",
+      "Actualidad Argentina",
+      "Noticias Internacionales",
       "Yacyretá",
       "Turismo Paraná",
-      "Comercio Local",
-      "Nora Market",
-      "Nexora One Engine",
     ],
   };
 
@@ -50,7 +72,9 @@ export default function SemanticJsonLd() {
     "@id": `${domain}/#website`,
     url: domain,
     name: tenantConfig.siteName,
-    description: tenantConfig.tagline,
+    alternateName: ["Nexativa", "Diario Nexativa News"],
+    description:
+      "Diario digital de Ituzaingó, Corrientes, el NEA, Argentina y el mundo.",
     inLanguage: "es-AR",
     publisher: { "@id": `${domain}/#organization` },
     potentialAction: {
@@ -69,26 +93,18 @@ export default function SemanticJsonLd() {
     mainEntity: [
       {
         "@type": "Question",
-        name: `¿Cómo publicar comercios, oficios o clasificados en ${tenantConfig.city} con Nora Market?`,
+        name: `¿Cómo recibir las últimas noticias de ${tenantConfig.city}, ${tenantConfig.province} y Argentina en el celular?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: `Podés sumar tu comercio, oficio o alquiler verificado en ${tenantConfig.city} (${tenantConfig.province}) desde ${domain}/sumate o escribiendo al WhatsApp oficial de ${tenantConfig.assistantNames.portal} para difusión en la guía comercial y el Canal Oficial de Nora Market.`,
+          text: `Podés sumarte al Canal Oficial de WhatsApp de ${tenantConfig.siteName}${whatsappChannel ? ` (${whatsappChannel})` : ""} para recibir alertas, titulares de ${tenantConfig.city}, ${tenantConfig.province}, el NEA, actualidad nacional e internacional en tiempo real.`,
         },
       },
       {
         "@type": "Question",
-        name: `¿Dónde consultar el clima, noticias y alertas en tiempo real de ${tenantConfig.city}, ${tenantConfig.province}?`,
+        name: `¿Dónde consultar las noticias, el clima y la actualidad de ${tenantConfig.city}, ${tenantConfig.province}?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: `${tenantConfig.siteName} ofrece cobertura regional y federal las 24 horas, boletines informativos de ${tenantConfig.assistantNames.anchor} y ${tenantConfig.assistantNames.copilot}, información de clima local y servicios comunitarios de ${tenantConfig.city} y la región del Paraná.`,
-        },
-      },
-      {
-        "@type": "Question",
-        name: `¿Qué tecnología impulsa a ${tenantConfig.siteName} y Nora Market?`,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: `${tenantConfig.siteName} opera sobre Nexora One Engine, una arquitectura soberana de automatización editorial, atención vecinal y difusión regional sin dependencia de APIs propietarias cerradas.`,
+          text: `${tenantConfig.siteName} (${domain}) ofrece cobertura periodística las 24 horas con noticias de ${tenantConfig.city}, ${tenantConfig.province}, Misiones, el Nordeste Argentino, Argentina y el mundo.`,
         },
       },
     ],

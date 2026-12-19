@@ -96,15 +96,7 @@ export default function ExternalNewsCarousel() {
     return () => clearInterval(interval);
   }, []);
 
-  if (loading && news.length === 0) {
-    return (
-      <div className="w-full bg-[var(--color-brand-surface)] text-[var(--color-brand-muted)] py-2 text-center text-sm border-y border-white/10">
-        Actualizando últimas noticias...
-      </div>
-    );
-  }
-
-  if (news.length === 0) return null;
+  if (loading || news.length === 0) return null;
 
   return (
     <div className="w-full bg-[var(--color-brand-surface)] text-[var(--color-brand-text)] py-2 overflow-hidden whitespace-nowrap border-y border-white/10 flex items-center">

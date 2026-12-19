@@ -47,38 +47,68 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(tenantConfig.domain),
   title: {
-    default: `${tenantConfig.siteName} - ${tenantConfig.tagline}`,
-    template: `%s | ${tenantConfig.siteName}`,
+    default: "Nexativa News | Noticias de Ituzaingó, Corrientes, Argentina y el Mundo",
+    template: "%s | Nexativa News",
   },
-  description: `${tenantConfig.tagline} — ${tenantConfig.city}, ${tenantConfig.province}, ${tenantConfig.country}.`,
-  keywords: ["noticias", "marketplace", "turismo", "cultura", "regional", tenantConfig.city.toLowerCase(), tenantConfig.siteName.toLowerCase()],
-  authors: [{ name: tenantConfig.siteName }],
+  description:
+    "Diario digital con las últimas noticias de Ituzaingó y la región (Corrientes, Misiones, NEA), actualidad nacional de Argentina e información internacional. Seguinos también en nuestro canal de WhatsApp.",
+  keywords: [
+    "Nexativa News",
+    "noticias de Ituzaingó",
+    "noticias de Corrientes",
+    "Ituzaingó Corrientes",
+    "diario digital Ituzaingó",
+    "noticias NEA",
+    "Nordeste Argentino",
+    "Misiones",
+    "actualidad Argentina",
+    "noticias internacionales",
+    "canal de WhatsApp Nexativa News",
+  ],
+  authors: [{ name: "Redacción Nexativa News", url: tenantConfig.domain }],
+  publisher: tenantConfig.siteName,
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
     type: "website",
     locale: "es_AR",
     url: tenantConfig.domain,
     siteName: tenantConfig.siteName,
-    title: `${tenantConfig.siteName} - ${tenantConfig.tagline}`,
-    description: `${tenantConfig.tagline} — ${tenantConfig.city}, ${tenantConfig.province}.`,
+    title: "Nexativa News | Noticias de Ituzaingó, Corrientes, Argentina y el Mundo",
+    description:
+      "Diario digital con las últimas noticias de Ituzaingó y la región (Corrientes, Misiones, NEA), actualidad nacional de Argentina e información internacional. Seguinos también en nuestro canal de WhatsApp.",
     images: [
       {
-        url: "/banner-nexativa.jpg",
+        url: "/og-nexativa-default.jpg",
         width: 1200,
         height: 630,
-        alt: `${tenantConfig.siteName} Banner`,
+        alt: "Nexativa News — Noticias de Ituzaingó, Corrientes, Argentina y el Mundo",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${tenantConfig.siteName} - ${tenantConfig.tagline}`,
-    description: `${tenantConfig.tagline} — ${tenantConfig.city}, ${tenantConfig.province}.`,
-    images: ["/banner-nexativa.jpg"],
+    title: "Nexativa News | Noticias de Ituzaingó, Corrientes, Argentina y el Mundo",
+    description:
+      "Diario digital con las últimas noticias de Ituzaingó y la región (Corrientes, Misiones, NEA), actualidad nacional de Argentina e información internacional.",
+    images: ["/og-nexativa-default.jpg"],
   },
   manifest: "/manifest.json",
   icons: {
     icon: "/icons/main-icon.png",
-    apple: "/icons/main-icon.png"
+    apple: "/icons/main-icon.png",
   },
   appleWebApp: {
     capable: true,
@@ -97,7 +127,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="es"
+      lang="es-AR"
       className={`${outfit.variable} ${inter.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col font-sans text-gray-200 text-lg">
