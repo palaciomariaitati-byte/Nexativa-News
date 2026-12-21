@@ -128,12 +128,33 @@ body.holiday-xmas {
 }
 
 body.holiday-xmas .glass-panel {
-  border-color: rgba(230, 184, 76, 0.22);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(185, 28, 28, 0.08) inset;
+  border-color: rgba(250, 204, 21, 0.36);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(220, 38, 38, 0.22) inset;
 }
 
 body.holiday-xmas .glass-panel::before {
-  background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.35), rgba(220, 38, 38, 0.25), transparent);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #dc2626, #facc15, #16a34a, #facc15, transparent);
+}
+
+body.holiday-xmas nav {
+  border-bottom-color: rgba(250, 204, 21, 0.4) !important;
+  background-image: linear-gradient(90deg, rgba(69, 10, 18, 0.94), rgba(15, 23, 42, 0.96), rgba(8, 48, 34, 0.94));
+}
+
+body.holiday-xmas article {
+  border-color: rgba(250, 204, 21, 0.28);
+}
+
+body.holiday-xmas article:hover {
+  border-color: rgba(250, 204, 21, 0.6);
+  box-shadow: 0 12px 32px rgba(185, 28, 28, 0.22);
+}
+
+.holiday-lights-bar {
+  background: linear-gradient(90deg, #dc2626, #fde047, #16a34a, #fde047, #dc2626);
+  background-size: 200% 100%;
+  animation: holiday-shimmer 10s ease infinite;
 }
 
 @keyframes holiday-shimmer {

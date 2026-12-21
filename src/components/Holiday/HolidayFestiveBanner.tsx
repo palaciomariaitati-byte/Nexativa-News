@@ -7,7 +7,7 @@ import { isXmasThemeEnabled, WHATSAPP_CHANNEL_URL } from "@/lib/holidayTheme";
 
 const HOLIDAY_OVERRIDE_KEY = "nexativa_holiday_theme_override";
 export const NORA_AVATAR_DEFAULT = "/avatarNora.png?v=3";
-export const NORA_AVATAR_XMAS = "/holiday-kit/nora-avatar-navidad.png";
+export const NORA_AVATAR_XMAS = "/holiday-kit/nora-avatar-navidad.png?v=2026xmas";
 
 export function useHolidayToggle() {
   const envEnabled = isXmasThemeEnabled();
@@ -79,16 +79,16 @@ export function HolidayTopGarland() {
   return (
     <div
       aria-label="Edición Especial Navidad Nexativa News"
-      className="relative overflow-hidden border-b border-amber-400/25 bg-gradient-to-r from-[#2a0a0f] via-[#132a1e] to-[#2a0a0f] text-amber-100"
+      className="relative overflow-hidden border-b border-amber-400/45 bg-gradient-to-r from-[#4a0b15] via-[#0e3424] to-[#4a0b15] text-amber-100 shadow-md shadow-black/40"
     >
-      <div className="holiday-lights-bar pointer-events-none absolute inset-x-0 top-0 h-[2px]" />
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6">
+      <div className="holiday-lights-bar pointer-events-none absolute inset-x-0 top-0 h-[4px]" />
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs sm:px-6">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-            <Sparkles className="h-3 w-3" />
-            Navidad 2026
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/60 bg-red-900/70 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200 shadow-sm">
+            <Sparkles className="h-3 w-3 text-amber-300" />
+            🎄 Navidad 2026
           </span>
-          <span className="text-[11px] text-amber-100/90 sm:text-xs">
+          <span className="text-[11px] font-medium text-amber-50 sm:text-xs">
             ¡Felices Fiestas en Ituzaingó y la región! Creá tu placa navideña gratis para Estados de WhatsApp.
           </span>
         </div>

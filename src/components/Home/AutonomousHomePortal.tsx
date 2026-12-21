@@ -339,6 +339,13 @@ export default function AutonomousHomePortal({
         ))}
         {/* Capa atmosférica luminosa para contraste nítido sin oscurecer el paisaje */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#0b1416]/55 via-[#0b1416]/25 to-[#0b1416]/80" />
+        {/* Viñeta y destello navideño suave sobre el fondo del hero (solo en modo Navidad) */}
+        {isHolidayActive && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#6b0f1a]/40 via-transparent to-[#093624]/45"
+          />
+        )}
       </div>
 
       {/* Acceso destacado al Estudio Navideño (reversible vía NEXT_PUBLIC_HOLIDAY_THEME) */}
@@ -432,7 +439,13 @@ export default function AutonomousHomePortal({
           {/* Identidad Nora SOUL DB */}
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
             <div className="relative shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-[#e5b242] via-amber-300 to-cyan-400 shadow-2xl">
+              <div
+                className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 shadow-2xl ${
+                  isHolidayActive
+                    ? "bg-gradient-to-tr from-red-600 via-amber-300 to-emerald-500 ring-2 ring-amber-300/60"
+                    : "bg-gradient-to-tr from-[#e5b242] via-amber-300 to-cyan-400"
+                }`}
+              >
                 <img
                   src={noraAvatarSrc}
                   alt="Nora de Nexativa News"
@@ -448,9 +461,16 @@ export default function AutonomousHomePortal({
             </div>
 
             <div className="space-y-2 flex-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold uppercase tracking-widest text-amber-200 drop-shadow">
-                <Compass className="w-3 h-3" />
-                <span>Ituzaingó y Litoral • En Tiempo Real</span>
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold uppercase tracking-widest text-amber-200 drop-shadow">
+                  <Compass className="w-3 h-3" />
+                  <span>Ituzaingó y Litoral • En Tiempo Real</span>
+                </div>
+                {isHolidayActive && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-900/80 border border-amber-300/60 text-[10px] font-extrabold uppercase tracking-wider text-amber-200 shadow-sm">
+                    🎄 Edición Navidad
+                  </span>
+                )}
               </div>
               <h1
                 className="text-2xl sm:text-4xl font-serif font-bold text-white leading-tight"
