@@ -119,23 +119,27 @@ export const metadata: Metadata = {
 
 import ModernLayoutWrapper from "@/components/ModernLayoutWrapper";
 import SemanticJsonLd from "@/components/SemanticJsonLd";
+import { HolidayTopGarland } from "@/components/Holiday/HolidayFestiveBanner";
+import { isXmasThemeEnabled } from "@/lib/holidayTheme";
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const xmasEnabled = isXmasThemeEnabled();
   return (
     <html
       lang="es-AR"
       className={`${outfit.variable} ${inter.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col font-sans text-gray-200 text-lg">
+      <body className={`min-h-full flex flex-col font-sans text-gray-200 text-lg ${xmasEnabled ? "holiday-xmas" : ""}`}>
         <SemanticJsonLd />
         <Providers>
           <GlobalRealtimeListener />
           <PwaInstallPrompt />
           <ModernLayoutWrapper>
+            <HolidayTopGarland />
             <Navbar />
             <ExternalNewsCarousel />
           </ModernLayoutWrapper>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#5b111b"/>
+      <stop offset="55%" stop-color="#142920"/>
+      <stop offset="100%" stop-color="#09110e"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect x="44" y="44" width="992" height="992" rx="96" fill="none" stroke="url(#gold)" stroke-width="8" opacity="0.85"/>
+  <circle cx="540" cy="540" r="340" fill="none" stroke="url(#gold)" stroke-width="4" stroke-dasharray="10 14" opacity="0.55"/>
+  <!-- Estrella navideña -->
+  <path d="M540 165 L558 222 L615 240 L558 258 L540 315 L522 258 L465 240 L522 222 Z" fill="url(#gold)"/>
+  <text x="540" y="510" text-anchor="middle" font-family="Georgia, serif" font-size="112" font-weight="700" letter-spacing="10" fill="url(#gold)">NEXATIVA</text>
+  <text x="540" y="610" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="68" font-weight="300" letter-spacing="22" fill="#ffffff">NEWS</text>
+  <rect x="310" y="675" width="460" height="58" rx="29" fill="#991b1b" stroke="#facc15" stroke-width="2.5"/>
+  <text x="540" y="714" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="4" fill="#fef3c7">EDICIÓN NAVIDAD 2026</text>
+  <text x="540" y="840" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="26" fill="#d1fae5" opacity="0.85">ITUZAINGÓ · CORRIENTES · NEA</text>
+</svg>

@@ -34,6 +34,7 @@ import SovereignHomeDesign from "@/components/Home/SovereignHomeDesign";
 import VideoSection from "@/components/VideoSection";
 import PortalQrInstallCard from "@/components/Home/PortalQrInstallCard";
 import DailyBriefStrip from "@/components/Home/DailyBriefStrip";
+import { HolidayHomeSpotlight } from "@/components/Holiday/HolidayFestiveBanner";
 import SafeNewsImage from "@/components/SafeNewsImage";
 import NexoraInstitutionalFooter from "@/components/Footer/NexoraInstitutionalFooter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -298,6 +299,7 @@ export default function AutonomousHomePortal({
 
           <div className="px-4 pt-3">
             <DailyBriefStrip variant="solid" />
+            <HolidayHomeSpotlight />
           </div>
 
           <SovereignHomeDesign
@@ -330,6 +332,11 @@ export default function AutonomousHomePortal({
         ))}
         {/* Capa atmosférica luminosa para contraste nítido sin oscurecer el paisaje */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#0b1416]/55 via-[#0b1416]/25 to-[#0b1416]/80" />
+      </div>
+
+      {/* Acceso destacado al Estudio Navideño (reversible vía NEXT_PUBLIC_HOLIDAY_THEME) */}
+      <div className="relative z-10 px-4 pt-3">
+        <HolidayHomeSpotlight />
       </div>
 
       {/* Anillo óptico periférico suave */}
