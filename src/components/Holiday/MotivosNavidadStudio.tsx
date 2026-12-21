@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
 import {
   Download,
   Share2,
@@ -21,8 +22,29 @@ import {
   AlignRight,
   Copy,
   Send,
+  QrCode,
+  Link2,
 } from "lucide-react";
 import { WHATSAPP_CHANNEL_URL } from "@/lib/holidayTheme";
+
+function generateShortRefCode(): string {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  let out = "nx";
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+function buildTrackableUrl(refCode: string): string {
+  const params = new URLSearchParams({
+    utm_source: "whatsapp_status",
+    utm_medium: "card",
+    utm_campaign: "navidad",
+    ref: refCode,
+  });
+  return `https://www.nexativanews.com.ar/?${params.toString()}`;
+}
 
 const CANVAS_W = 1080;
 const CANVAS_H = 1920;
@@ -342,6 +364,14 @@ export default function MotivosNavidadStudio() {
   const [useCustomBg, setUseCustomBg] = useState<boolean>(false);
   const [accentColor, setAccentColor] = useState<string>(getPaletteById(TEMPLATES[0].paletteId).accent);
 
+  // Enlace directo rastreable (UTM + código corto único) y opciones de sello/QR en Canvas
+  const [refCode, setRefCode] = useState<string>(() => generateShortRefCode());
+  const [showDomainBadge, setShowDomainBadge] = useState<boolean>(true);
+  const [showQrOnCanvas, setShowQrOnCanvas] = useState<boolean>(true);
+  const qrImageRef = useRef<HTMLImageElement | null>(null);
+  const [qrReadyVersion, setQrReadyVersion] = useState<number>(0);
+  const trackableUrl = buildTrackableUrl(refCode);
+
   const [textBlocks, setTextBlocks] = useState<Record<TextBlockKey, TextStyleConfig>>({
     headline: {
       text: TEMPLATES[0].defaultHeadline,
@@ -489,6 +519,7 @@ export default function MotivosNavidadStudio() {
 
   const resetCanvas = () => {
     handleSelectTemplate(activeTemplate);
+    setRefCode(generateShortRefCode());
     pushStickerHistory(stickers);
     setStickers([
       { uid: "init-1", emoji: "🎄", x: 540, y: 460, scale: 1.55 },
@@ -497,6 +528,30 @@ export default function MotivosNavidadStudio() {
     ]);
     setSelectedUid("init-1");
   };
+
+  // Generar imagen QR en memoria cada vez que cambia la URL rastreable
+  useEffect(() => {
+    let cancelled = false;
+    QRCode.toDataURL(trackableUrl, {
+      width: 220,
+      margin: 1,
+      color: { dark: "#0f172a", light: "#ffffff" },
+    })
+      .then((dataUrl) => {
+        if (cancelled) return;
+        const img = new Image();
+        img.onload = () => {
+          if (cancelled) return;
+          qrImageRef.current = img;
+          setQrReadyVersion((v) => v + 1);
+        };
+        img.src = dataUrl;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [trackableUrl]);
 
   const drawCanvas = useCallback(
     (includeSelectionRing: boolean) => {
@@ -683,13 +738,49 @@ export default function MotivosNavidadStudio() {
       ctx.fillText(fCfg.text || "Nexativa News · Ituzaingó", fAnchorX, footY + footH / 2, footW - 72);
       ctx.restore();
 
-      // 8. Marca discreta Nexativa News
-      ctx.save();
-      ctx.fillStyle = activePalette.id === "crema-calido" && !useCustomBg ? "rgba(31,23,18,0.65)" : "rgba(255,255,255,0.65)";
-      ctx.font = `600 24px ${resolveCanvasFontFamily("sans")}`;
-      ctx.textAlign = "center";
-      ctx.fillText("Creado en www.nexativanews.com.ar · Especial Navidad", CANVAS_W / 2, 1775);
-      ctx.restore();
+      // 8. Sello discreto de dominio y/o QR rastreable (toggleables, dentro de márgenes seguros)
+      if (showDomainBadge || showQrOnCanvas) {
+        const isLightBg = activePalette.id === "crema-calido" && !useCustomBg;
+        if (showDomainBadge) {
+          ctx.save();
+          const badgeW = showQrOnCanvas ? 540 : 620;
+          const badgeH = 54;
+          const badgeX = showQrOnCanvas ? 104 : (CANVAS_W - badgeW) / 2;
+          const badgeY = 1742;
+          ctx.fillStyle = isLightBg ? "rgba(31,23,18,0.12)" : "rgba(0,0,0,0.42)";
+          ctx.beginPath();
+          ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 27);
+          ctx.fill();
+          ctx.strokeStyle = isLightBg ? "rgba(153,27,27,0.45)" : "rgba(250,204,21,0.35)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = isLightBg ? "#1f1712" : "rgba(255,255,255,0.88)";
+          ctx.font = `700 24px ${resolveCanvasFontFamily("sans")}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`nexativanews.com.ar  ·  #${refCode}`, badgeX + badgeW / 2, badgeY + badgeH / 2);
+          ctx.restore();
+        }
+
+        if (showQrOnCanvas && qrImageRef.current) {
+          ctx.save();
+          const qrSize = 112;
+          const qrPad = 10;
+          const boxSize = qrSize + qrPad * 2;
+          const boxX = CANVAS_W - 104 - boxSize;
+          const boxY = 1710;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, boxSize, boxSize, 16);
+          ctx.fill();
+          ctx.strokeStyle = accentColor;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.drawImage(qrImageRef.current, boxX + qrPad, boxY + qrPad, qrSize, qrSize);
+          ctx.restore();
+        }
+      }
 
       // 9. Stickers arrastrables
       for (const stk of stickers) {
@@ -711,7 +802,21 @@ export default function MotivosNavidadStudio() {
         ctx.restore();
       }
     },
-    [activeTemplate, activePalette, bgMode, useCustomBg, customBgColor, accentColor, textBlocks, stickers, selectedUid]
+    [
+      activeTemplate,
+      activePalette,
+      bgMode,
+      useCustomBg,
+      customBgColor,
+      accentColor,
+      textBlocks,
+      stickers,
+      selectedUid,
+      showDomainBadge,
+      showQrOnCanvas,
+      refCode,
+      qrReadyVersion,
+    ]
   );
 
   // Re-render cuando cambian controles o cuando terminan de cargar las fuentes web
@@ -765,12 +870,12 @@ export default function MotivosNavidadStudio() {
   };
 
   const buildCaptionText = () =>
-    `🎄 ${textBlocks.headline.text}\n${textBlocks.subline.text}\n✨ ${textBlocks.footer.text}\n\nCreá tu placa navideña 9:16 gratis en https://www.nexativanews.com.ar/especiales/motivos-navidad`;
+    `🎄 ${textBlocks.headline.text}\n${textBlocks.subline.text}\n✨ ${textBlocks.footer.text}\n\n📰 Leé más y creá tu tarjeta navideña en:\n${trackableUrl}`;
 
   const handleCopyCaption = async () => {
     try {
       await navigator.clipboard.writeText(buildCaptionText());
-      setExportMessage("¡Texto/caption copiado! Pegalo junto a tu placa en WhatsApp.");
+      setExportMessage(`¡Caption con enlace rastreable (#${refCode}) copiado!`);
       setTimeout(() => setExportMessage(null), 4000);
     } catch {
       setExportMessage("No se pudo copiar automáticamente el caption.");
@@ -779,7 +884,7 @@ export default function MotivosNavidadStudio() {
 
   const handleProposeToNoraChannel = () => {
     const text = encodeURIComponent(
-      `Hola Nora Market! Quiero proponer mi motivo navideño para el Canal:\n\n🎄 ${textBlocks.headline.text}\n📝 ${textBlocks.subline.text}\n🏪 ${textBlocks.footer.text}\n(Plantilla: ${activeTemplate.name})`
+      `Hola Nora Market! Quiero proponer mi motivo navideño para el Canal:\n\n🎄 ${textBlocks.headline.text}\n📝 ${textBlocks.subline.text}\n🏪 ${textBlocks.footer.text}\n🎨 Plantilla: ${activeTemplate.name}\n🔗 Enlace rastreable (${refCode}): ${trackableUrl}`
     );
     window.open(`https://wa.me/5493786611250?text=${text}`, "_blank", "noopener,noreferrer");
   };
@@ -1119,6 +1224,50 @@ export default function MotivosNavidadStudio() {
                     />
                     <span>Color de marco / acento</span>
                   </label>
+                </div>
+
+                {/* Enlace directo rastreable + Sello y QR opcionales en el Canvas */}
+                <div className="space-y-2.5 border-t border-white/10 pt-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-semibold text-amber-200">
+                      <Link2 className="h-3.5 w-3.5" />
+                      Enlace rastreable (<code className="text-amber-300">{refCode}</code>)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRefCode(generateShortRefCode())}
+                      className="rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300 hover:border-amber-400/40 hover:text-amber-200 cursor-pointer"
+                    >
+                      Nuevo código ref
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowDomainBadge((v) => !v)}
+                      aria-pressed={showDomainBadge}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        showDomainBadge
+                          ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
+                          : "border-white/15 bg-white/5 text-slate-400"
+                      }`}
+                    >
+                      Sello nexativanews.com.ar: {showDomainBadge ? "ON" : "OFF"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowQrOnCanvas((v) => !v)}
+                      aria-pressed={showQrOnCanvas}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        showQrOnCanvas
+                          ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                          : "border-white/15 bg-white/5 text-slate-400"
+                      }`}
+                    >
+                      <QrCode className="h-3.5 w-3.5" />
+                      QR en placa: {showQrOnCanvas ? "ON" : "OFF"}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
