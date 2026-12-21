@@ -1,16 +1,78 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Sparkles, Gift, ArrowRight, MessageCircle } from "lucide-react";
+import { Sparkles, Gift, ArrowRight, MessageCircle, Power } from "lucide-react";
 import { isXmasThemeEnabled, WHATSAPP_CHANNEL_URL } from "@/lib/holidayTheme";
 
+const HOLIDAY_OVERRIDE_KEY = "nexativa_holiday_theme_override";
+
+function useHolidayToggle() {
+  const envEnabled = isXmasThemeEnabled();
+  const [active, setActive] = useState<boolean>(envEnabled);
+
+  useEffect(() => {
+    if (!envEnabled) {
+      setActive(false);
+      document.body.classList.remove("holiday-xmas");
+      return;
+    }
+    try {
+      const saved = window.localStorage.getItem(HOLIDAY_OVERRIDE_KEY);
+      const next = saved === "off" ? false : true;
+      setActive(next);
+      document.body.classList.toggle("holiday-xmas", next);
+    } catch {
+      setActive(true);
+    }
+
+    const onSync = () => {
+      try {
+        const saved = window.localStorage.getItem(HOLIDAY_OVERRIDE_KEY);
+        const next = saved === "off" ? false : true;
+        setActive(next);
+        document.body.classList.toggle("holiday-xmas", next);
+      } catch {}
+    };
+    window.addEventListener("nexativa-holiday-sync", onSync);
+    return () => window.removeEventListener("nexativa-holiday-sync", onSync);
+  }, [envEnabled]);
+
+  const toggle = () => {
+    if (!envEnabled) return;
+    const next = !active;
+    setActive(next);
+    try {
+      window.localStorage.setItem(HOLIDAY_OVERRIDE_KEY, next ? "xmas" : "off");
+    } catch {}
+    document.body.classList.toggle("holiday-xmas", next);
+    window.dispatchEvent(new Event("nexativa-holiday-sync"));
+  };
+
+  return { envEnabled, active, toggle };
+}
+
 /**
- * Guirnalda festiva sutil para la cabecera global (reversible vía NEXT_PUBLIC_HOLIDAY_THEME).
+ * Guirnalda festiva sutil para la cabecera global (reversible vía NEXT_PUBLIC_HOLIDAY_THEME o interruptor de 1 clic).
  * No bloquea lectura ni interacción.
  */
 export function HolidayTopGarland() {
-  if (!isXmasThemeEnabled()) return null;
+  const { envEnabled, active, toggle } = useHolidayToggle();
+  if (!envEnabled) return null;
+
+  if (!active) {
+    return (
+      <div className="border-b border-white/10 bg-slate-950/90 px-3 py-1 text-right text-[11px] text-slate-400 sm:px-6">
+        <button
+          type="button"
+          onClick={toggle}
+          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-amber-400/40 hover:text-amber-200 cursor-pointer"
+        >
+          🎄 Navidad: OFF (Activar)
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -37,6 +99,16 @@ export function HolidayTopGarland() {
             Crear Motivo 9:16
             <ArrowRight className="h-3 w-3" />
           </Link>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-pressed={active}
+            title="Apagar decorado navideño"
+            className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-black/30 px-2 py-0.5 text-[10px] font-semibold text-amber-200 hover:bg-black/50 cursor-pointer"
+          >
+            <Power className="h-3 w-3" />
+            ON
+          </button>
         </div>
       </div>
     </div>
@@ -47,7 +119,8 @@ export function HolidayTopGarland() {
  * Tarjeta destacada en la portada principal para abrir el Creador de Motivos Navideños y el Canal de WhatsApp.
  */
 export function HolidayHomeSpotlight() {
-  if (!isXmasThemeEnabled()) return null;
+  const { envEnabled, active } = useHolidayToggle();
+  if (!envEnabled || !active) return null;
 
   return (
     <section
