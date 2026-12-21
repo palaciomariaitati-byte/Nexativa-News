@@ -6,8 +6,10 @@ import { Sparkles, Gift, ArrowRight, MessageCircle, Power } from "lucide-react";
 import { isXmasThemeEnabled, WHATSAPP_CHANNEL_URL } from "@/lib/holidayTheme";
 
 const HOLIDAY_OVERRIDE_KEY = "nexativa_holiday_theme_override";
+export const NORA_AVATAR_DEFAULT = "/avatarNora.png?v=3";
+export const NORA_AVATAR_XMAS = "/holiday-kit/nora-avatar-navidad.png";
 
-function useHolidayToggle() {
+export function useHolidayToggle() {
   const envEnabled = isXmasThemeEnabled();
   const [active, setActive] = useState<boolean>(envEnabled);
 

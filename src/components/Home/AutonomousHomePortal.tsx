@@ -34,7 +34,12 @@ import SovereignHomeDesign from "@/components/Home/SovereignHomeDesign";
 import VideoSection from "@/components/VideoSection";
 import PortalQrInstallCard from "@/components/Home/PortalQrInstallCard";
 import DailyBriefStrip from "@/components/Home/DailyBriefStrip";
-import { HolidayHomeSpotlight } from "@/components/Holiday/HolidayFestiveBanner";
+import {
+  HolidayHomeSpotlight,
+  NORA_AVATAR_DEFAULT,
+  NORA_AVATAR_XMAS,
+  useHolidayToggle,
+} from "@/components/Holiday/HolidayFestiveBanner";
 import SafeNewsImage from "@/components/SafeNewsImage";
 import NexoraInstitutionalFooter from "@/components/Footer/NexoraInstitutionalFooter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -97,6 +102,8 @@ export default function AutonomousHomePortal({
   stores,
 }: AutonomousHomePortalProps) {
   const router = useRouter();
+  const { active: isHolidayActive } = useHolidayToggle();
+  const noraAvatarSrc = isHolidayActive ? NORA_AVATAR_XMAS : NORA_AVATAR_DEFAULT;
   const [viewMode, setViewMode] = useState<"autonomous" | "classic">("autonomous");
   const [sceneIndex, setSceneIndex] = useState(0);
   const [radioWidgetUrl, setRadioWidgetUrl] = useState<string>(DEFAULT_CADENA4_RADIO_URL);
@@ -427,9 +434,14 @@ export default function AutonomousHomePortal({
             <div className="relative shrink-0">
               <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-[#e5b242] via-amber-300 to-cyan-400 shadow-2xl">
                 <img
-                  src="/avatarNora.png?v=3"
+                  src={noraAvatarSrc}
                   alt="Nora de Nexativa News"
                   className="w-full h-full object-cover object-top rounded-full border-2 border-white/80"
+                  onError={(e) => {
+                    if (e.currentTarget.src.includes("nora-avatar-navidad.png")) {
+                      e.currentTarget.src = NORA_AVATAR_DEFAULT;
+                    }
+                  }}
                 />
               </div>
               <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-[#0b1416] shadow" />

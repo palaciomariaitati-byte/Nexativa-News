@@ -54,7 +54,15 @@ function createWelcomeMessage(): ChatMessage {
   };
 }
 
+import {
+  NORA_AVATAR_DEFAULT,
+  NORA_AVATAR_XMAS,
+  useHolidayToggle,
+} from "@/components/Holiday/HolidayFestiveBanner";
+
 export default function NoraAgent() {
+  const { active: isHolidayActive } = useHolidayToggle();
+  const noraAvatarSrc = isHolidayActive ? NORA_AVATAR_XMAS : NORA_AVATAR_DEFAULT;
   const pathname = usePathname();
   const router = useRouter();
 
@@ -271,11 +279,15 @@ export default function NoraAgent() {
             <div className="flex items-center gap-3">
               <div className="relative w-10 h-10 rounded-full border-2 border-white/70 overflow-hidden bg-slate-900 shrink-0">
                 <img
-                  src="/avatarNora.png?v=3"
+                  src={noraAvatarSrc}
                   alt="Nora"
                   className="w-full h-full object-cover object-top"
                   onError={(e) => {
-                    e.currentTarget.style.display = "none";
+                    if (e.currentTarget.src.includes("nora-avatar-navidad.png")) {
+                      e.currentTarget.src = NORA_AVATAR_DEFAULT;
+                    } else {
+                      e.currentTarget.style.display = "none";
+                    }
                   }}
                 />
                 <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#e5b242]" />
@@ -470,11 +482,15 @@ export default function NoraAgent() {
             className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full p-0.5 bg-gradient-to-tr from-[#e5b242] via-amber-500 to-cyan-500 shadow-2xl shadow-black/70 hover:scale-105 active:scale-95 transition-all flex items-center justify-center overflow-hidden border-2 border-white/60 cursor-pointer shrink-0"
           >
             <img
-              src="/avatarNora.png?v=3"
+              src={noraAvatarSrc}
               alt="Nora"
               className="w-full h-full object-cover object-top rounded-full"
               onError={(e) => {
-                e.currentTarget.style.display = "none";
+                if (e.currentTarget.src.includes("nora-avatar-navidad.png")) {
+                  e.currentTarget.src = NORA_AVATAR_DEFAULT;
+                } else {
+                  e.currentTarget.style.display = "none";
+                }
               }}
             />
             <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-slate-950 rounded-full" />

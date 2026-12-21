@@ -3,6 +3,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Send, User, Sparkles, Scale, Paperclip, PlayCircle, PauseCircle } from "lucide-react";
 import { formatMarkdownToCleanHtml, downloadAsWord, exportToPdf } from "@/lib/exportUtils";
+import {
+  NORA_AVATAR_DEFAULT,
+  NORA_AVATAR_XMAS,
+  useHolidayToggle,
+} from "@/components/Holiday/HolidayFestiveBanner";
 
 interface Message {
   role: "user" | "nora";
@@ -20,6 +25,8 @@ interface NoraChatWindowProps {
 }
 
 export default function NoraChatWindow({ isOpen, onClose, contextData }: NoraChatWindowProps) {
+  const { active: isHolidayActive } = useHolidayToggle();
+  const noraAvatarSrc = isHolidayActive ? NORA_AVATAR_XMAS : NORA_AVATAR_DEFAULT;
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -235,7 +242,18 @@ export default function NoraChatWindow({ isOpen, onClose, contextData }: NoraCha
           <div className="relative">
             {/* Avatar */}
             <div className="w-10 h-10 rounded-full bg-black/20 flex items-center justify-center border-2 border-white/30 overflow-hidden">
-              <img src="/avatarNora.png?v=3" alt="Avatar de Nora" className="w-full h-full object-cover object-top" onError={(e) => { e.currentTarget.style.display='none'; }} />
+              <img
+                src={noraAvatarSrc}
+                alt="Avatar de Nora"
+                className="w-full h-full object-cover object-top"
+                onError={(e) => {
+                  if (e.currentTarget.src.includes("nora-avatar-navidad.png")) {
+                    e.currentTarget.src = NORA_AVATAR_DEFAULT;
+                  } else {
+                    e.currentTarget.style.display = "none";
+                  }
+                }}
+              />
               <User className="w-6 h-6 text-black/50 absolute -z-10" />
             </div>
             <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-[var(--color-brand-accent)]"></div>
