@@ -46,6 +46,14 @@ function buildTrackableUrl(refCode: string): string {
   return `https://www.nexativanews.com.ar/?${params.toString()}`;
 }
 
+/**
+ * URL corta dedicada al QR para reducir la densidad de módulos y garantizar
+ * lectura instantánea incluso tras la compresión de Estados de WhatsApp.
+ */
+function buildShortQrUrl(refCode: string): string {
+  return `https://nexativanews.com.ar/?ref=${encodeURIComponent(refCode)}`;
+}
+
 const CANVAS_W = 1080;
 const CANVAS_H = 1920;
 
@@ -371,6 +379,7 @@ export default function MotivosNavidadStudio() {
   const qrImageRef = useRef<HTMLImageElement | null>(null);
   const [qrReadyVersion, setQrReadyVersion] = useState<number>(0);
   const trackableUrl = buildTrackableUrl(refCode);
+  const shortQrUrl = buildShortQrUrl(refCode);
 
   const [textBlocks, setTextBlocks] = useState<Record<TextBlockKey, TextStyleConfig>>({
     headline: {
@@ -529,13 +538,14 @@ export default function MotivosNavidadStudio() {
     setSelectedUid("init-1");
   };
 
-  // Generar imagen QR en memoria cada vez que cambia la URL rastreable
+  // Generar imagen QR nítida en memoria (URL corta + EC nivel M + quiet zone amplia)
   useEffect(() => {
     let cancelled = false;
-    QRCode.toDataURL(trackableUrl, {
-      width: 220,
-      margin: 1,
-      color: { dark: "#0f172a", light: "#ffffff" },
+    QRCode.toDataURL(shortQrUrl, {
+      width: 360,
+      margin: 3,
+      errorCorrectionLevel: "M",
+      color: { dark: "#000000", light: "#ffffff" },
     })
       .then((dataUrl) => {
         if (cancelled) return;
@@ -551,7 +561,7 @@ export default function MotivosNavidadStudio() {
     return () => {
       cancelled = true;
     };
-  }, [trackableUrl]);
+  }, [shortQrUrl]);
 
   const drawCanvas = useCallback(
     (includeSelectionRing: boolean) => {
@@ -708,12 +718,12 @@ export default function MotivosNavidadStudio() {
       // 6. Subtítulo / mensaje o promo
       drawStyledBlock(textBlocks.subline, Math.max(afterHeadY + 34, 925), 860, 4, 1.38);
 
-      // 7. Tarjeta de pie (Comercio / Firma)
+      // 7. Tarjeta de pie (Comercio / Firma) — se eleva ligeramente si el QR grande está activo
       ctx.save();
       const footW = 860;
-      const footH = 116;
+      const footH = 112;
       const footX = (CANVAS_W - footW) / 2;
-      const footY = 1575;
+      const footY = showQrOnCanvas ? 1455 : 1575;
       ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
       ctx.beginPath();
       ctx.roundRect(footX, footY, footW, footH, 28);
@@ -738,24 +748,24 @@ export default function MotivosNavidadStudio() {
       ctx.fillText(fCfg.text || "Nexativa News · Ituzaingó", fAnchorX, footY + footH / 2, footW - 72);
       ctx.restore();
 
-      // 8. Sello discreto de dominio y/o QR rastreable (toggleables, dentro de márgenes seguros)
+      // 8. Sello discreto de dominio y/o QR rastreable (QR >= 200x200px con quiet zone blanca y sin suavizado)
       if (showDomainBadge || showQrOnCanvas) {
         const isLightBg = activePalette.id === "crema-calido" && !useCustomBg;
         if (showDomainBadge) {
           ctx.save();
-          const badgeW = showQrOnCanvas ? 540 : 620;
-          const badgeH = 54;
-          const badgeX = showQrOnCanvas ? 104 : (CANVAS_W - badgeW) / 2;
-          const badgeY = 1742;
+          const badgeW = showQrOnCanvas ? 520 : 620;
+          const badgeH = 56;
+          const badgeX = showQrOnCanvas ? 116 : (CANVAS_W - badgeW) / 2;
+          const badgeY = showQrOnCanvas ? 1688 : 1742;
           ctx.fillStyle = isLightBg ? "rgba(31,23,18,0.12)" : "rgba(0,0,0,0.42)";
           ctx.beginPath();
-          ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 27);
+          ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 28);
           ctx.fill();
           ctx.strokeStyle = isLightBg ? "rgba(153,27,27,0.45)" : "rgba(250,204,21,0.35)";
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          ctx.fillStyle = isLightBg ? "#1f1712" : "rgba(255,255,255,0.88)";
+          ctx.fillStyle = isLightBg ? "#1f1712" : "rgba(255,255,255,0.9)";
           ctx.font = `700 24px ${resolveCanvasFontFamily("sans")}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -765,18 +775,16 @@ export default function MotivosNavidadStudio() {
 
         if (showQrOnCanvas && qrImageRef.current) {
           ctx.save();
-          const qrSize = 112;
-          const qrPad = 10;
-          const boxSize = qrSize + qrPad * 2;
-          const boxX = CANVAS_W - 104 - boxSize;
-          const boxY = 1710;
+          const qrSize = 200;
+          const qrPad = 16;
+          const boxSize = qrSize + qrPad * 2; // 232x232px con quiet zone limpia
+          const boxX = CANVAS_W - 116 - boxSize;
+          const boxY = 1600;
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
-          ctx.roundRect(boxX, boxY, boxSize, boxSize, 16);
+          ctx.roundRect(boxX, boxY, boxSize, boxSize, 18);
           ctx.fill();
-          ctx.strokeStyle = accentColor;
-          ctx.lineWidth = 3;
-          ctx.stroke();
+          ctx.imageSmoothingEnabled = false;
           ctx.drawImage(qrImageRef.current, boxX + qrPad, boxY + qrPad, qrSize, qrSize);
           ctx.restore();
         }
